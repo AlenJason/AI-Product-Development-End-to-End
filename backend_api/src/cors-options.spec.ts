@@ -27,10 +27,16 @@ describe('resolveCorsOptions', () => {
     ]);
   });
 
-  it('allows Vercel apps in demo production mode when ALLOW_MOCK_AUTH is true', () => {
-    const options = resolve({ NODE_ENV: 'production', ALLOW_MOCK_AUTH: 'true' });
-    expect(allows(options?.origin, 'https://ai-product-development-end-to-end-f.vercel.app')).toBe(true);
-    expect(allows(options?.origin, 'https://evil.example.com')).toBe(false);
+  it('production without CORS_ORIGINS stays off even with the old ALLOW_MOCK_AUTH flag (no *.vercel.app)', () => {
+    expect(resolve({ NODE_ENV: 'production', ALLOW_MOCK_AUTH: 'true' })).toBeNull();
+  });
+
+  it('a listed localhost origin allows every localhost port, nothing else', () => {
+    const options = resolve({ CORS_ORIGINS: 'https://smartfit.example,http://localhost:3000' });
+    expect(allows(options?.origin, 'http://localhost:5173')).toBe(true);
+    expect(allows(options?.origin, 'https://smartfit.example')).toBe(true);
+    expect(allows(options?.origin, 'http://127.0.0.1:5173')).toBe(false);
+    expect(allows(options?.origin, 'https://evil.vercel.app')).toBe(false);
   });
 
   it('allows the Authorization header without cookies', () => {

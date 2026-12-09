@@ -52,9 +52,10 @@ describe('CORS cho Flutter web (e2e)', () => {
   });
 
   it('is off in production when no origin is configured', async () => {
-    const testApp = await createTestApp({ NODE_ENV: 'production', ALLOW_MOCK_AUTH: 'true' });
+    const testApp = await createTestApp({ NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(32) });
     try {
       expect((await preflight(testApp, 'http://localhost:5000')).headers['access-control-allow-origin']).toBeUndefined();
+      expect((await preflight(testApp, 'https://evil.vercel.app')).headers['access-control-allow-origin']).toBeUndefined();
     } finally {
       await testApp.close();
     }

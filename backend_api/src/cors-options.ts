@@ -2,7 +2,6 @@ import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-option
 
 // Khi phát triển, Flutter web chạy ở cổng ngẫu nhiên trên localhost (`flutter run -d chrome`).
 const DEV_ORIGINS = [/^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
-const VERCEL_ORIGIN = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.vercel\.app$/;
 
 // CORS chỉ cần cho bản web của app — trình duyệt chặn request khác origin nếu backend không cho phép.
 // App mobile không gửi Origin nên không bị ảnh hưởng. Không dùng cookie (đăng nhập bằng header Authorization),
@@ -18,21 +17,12 @@ export function resolveCorsOptions(env: (key: string) => string | undefined): Co
     }
   }
   // Deploy mà không khai báo origin → tắt CORS, chỉ app mobile gọi được.
-  // Khi bật ALLOW_MOCK_AUTH (bản demo web/Vercel) thì cho phép domain Vercel và localhost gọi API.
-  if (listed.length === 0 && env('NODE_ENV')?.trim() === 'production') {
-    if (env('ALLOW_MOCK_AUTH') === 'true') {
-      return {
-        origin: [VERCEL_ORIGIN, ...DEV_ORIGINS],
-        methods: ['GET', 'POST', 'PUT', 'DELETE'],
-        allowedHeaders: ['Content-Type', 'Authorization'],
-        credentials: false,
-        maxAge: 600,
-      };
-    }
-    return null;
-  }
+  // Không mở rộng cho *.vercel.app: ai cũng tạo được domain đó. Web app trên Vercel phải được khai trong CORS_ORIGINS.
+  if (listed.length === 0 && env('NODE_ENV')?.trim() === 'production') return null;
   return {
-    origin: listed.length > 0 ? listed : DEV_ORIGINS,
+    // Mục localhost/127.0.0.1 trong danh sách mở cho mọi cổng của chính host đó (flutter run -d chrome đổi cổng).
+    origin:
+      listed.length === 0 ? DEV_ORIGINS : [...listed, ...DEV_ORIGINS.filter((rx) => listed.some((item) => rx.test(item)))],
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: false,
