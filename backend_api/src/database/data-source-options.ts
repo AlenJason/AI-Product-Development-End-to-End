@@ -14,15 +14,22 @@ import { ReadableSchema1795540000000 } from './migrations/1795540000000-readable
 import { PasswordResetCodes1796000000000 } from './migrations/1796000000000-password-reset-codes.js';
 import { PasswordResetCooldown1796100000000 } from './migrations/1796100000000-password-reset-cooldown.js';
 import { PlanCreatedAtMs1796150000000 } from './migrations/1796150000000-plan-created-at-ms.js';
+import { TokenVersion1796300000000 } from './migrations/1796300000000-token-version.js';
 import { MysqlBaseline1796200000000 } from './migrations/mysql/1796200000000-mysql-baseline.js';
 import { MysqlPasswordReset1796200000001 } from './migrations/mysql/1796200000001-mysql-password-reset.js';
 import { MysqlPlanCreatedAtMs1796200000002 } from './migrations/mysql/1796200000002-mysql-plan-created-at-ms.js';
+import { MysqlTokenVersion1796300000000 } from './migrations/mysql/1796300000000-mysql-token-version.js';
 
 export const DEFAULT_DATABASE_PATH = 'database.sqlite';
 const ENTITIES = [User, PlanRecord, FeedbackReceipt, PlanMealItem, PlanWorkoutItem, PasswordResetCode];
 
 // Bộ migration riêng cho MySQL/TiDB (cú pháp khác SQLite). Đổi entity = thêm migration cho CẢ HAI bộ.
-export const MYSQL_MIGRATIONS = [MysqlBaseline1796200000000, MysqlPasswordReset1796200000001, MysqlPlanCreatedAtMs1796200000002];
+export const MYSQL_MIGRATIONS = [
+  MysqlBaseline1796200000000,
+  MysqlPasswordReset1796200000001,
+  MysqlPlanCreatedAtMs1796200000002,
+  MysqlTokenVersion1796300000000,
+];
 
 export interface MysqlConnection {
   host: string;
@@ -64,6 +71,7 @@ export function dataSourceOptions(database: string): DataSourceOptions {
       PasswordResetCodes1796000000000,
       PasswordResetCooldown1796100000000,
       PlanCreatedAtMs1796150000000,
+      TokenVersion1796300000000,
     ],
     migrationsRun: true,
     synchronize: false,

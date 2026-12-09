@@ -29,6 +29,8 @@ describe.skipIf(!process.env.TEST_MYSQL_URL)('Migration MySQL (production TiDB)'
     // Mô phỏng TiDB hiện tại: đúng schema baseline, có user thật, chưa từng chạy migration.
     await ds.query('DROP TABLE `password_reset_codes`');
     await ds.query('ALTER TABLE `users` DROP COLUMN `password_reset_requested_at`');
+    await ds.query('ALTER TABLE `users` DROP COLUMN `token_version`');
+    await ds.query('ALTER TABLE `plan_records` MODIFY `created_at` datetime NOT NULL');
     await ds.query('DROP TABLE `migrations`');
     await ds.query("INSERT INTO `users` (`id`, `email`, `name`) VALUES ('11111111-1111-4111-8111-111111111111', 'that@vku.edu.vn', 'Người dùng thật')");
 

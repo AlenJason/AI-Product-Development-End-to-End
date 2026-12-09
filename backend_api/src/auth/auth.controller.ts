@@ -13,7 +13,7 @@ import {
 import type { User } from '../database/entities/user.entity.js';
 import { AUTH_CONFIG, type AuthConfig } from './auth-config.js';
 import { AuthService } from './auth.service.js';
-import { AuthResponseDto } from './dto/auth-response.dto.js';
+import { AuthResponseDto, ChangePasswordResponseDto } from './dto/auth-response.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { ForgotPasswordDto, ForgotPasswordResponseDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
@@ -73,12 +73,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Đổi mật khẩu cho tài khoản đang đăng nhập' })
+  @ApiOperation({
+    summary: 'Đổi mật khẩu cho tài khoản đang đăng nhập; mọi phiên khác bị đăng xuất, response có token mới cho máy này',
+  })
+  @ApiOkResponse({ type: ChangePasswordResponseDto })
   @ApiUnauthorizedResponse({ description: 'Chưa đăng nhập hoặc mật khẩu hiện tại không đúng' })
   changePassword(
     @CurrentUser() user: User,
     @Body() dto: ChangePasswordDto,
-  ): Promise<{ message: string }> {
+  ): Promise<ChangePasswordResponseDto> {
     return this.auth.changePassword(user.id, dto);
   }
 

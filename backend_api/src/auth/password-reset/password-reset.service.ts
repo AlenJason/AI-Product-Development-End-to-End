@@ -122,8 +122,12 @@ export class PasswordResetService {
     // Đánh dấu đã dùng cũng có điều kiện: hai request đúng mã cùng lúc thì chỉ một request đổi được mật khẩu.
     const consumed = await this.codes.update({ id: row.id, consumed_at: IsNull() }, { consumed_at: now });
     if (!consumed.affected) throw new BadRequestException(INVALID_CODE);
-    await this.users.update({ id: user.id }, { password_hash: hashPassword(newPassword) });
-    return user;
+    // Tăng token_version: mọi phiên cũ (có thể của kẻ đã lấy được mật khẩu) bị đăng xuất.
+    await this.users.update(
+      { id: user.id },
+      { password_hash: hashPassword(newPassword), token_version: () => 'token_version + 1' },
+    );
+    return this.users.findOneByOrFail({ id: user.id });
   }
 
   private hash(userId: string, code: string): string {

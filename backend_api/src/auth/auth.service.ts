@@ -16,9 +16,13 @@ import { IdTokenVerifier, type VerifiedIdentity } from './id-token-verifier.js';
 import { hashPassword, verifyPassword } from './password.util.js';
 
 // JWT chỉ chứa id người dùng — không email, không dữ liệu sức khoẻ.
+// ver = users.token_version lúc phát hành; token cũ (trước bản 2.8.0) không có ver → coi là 0.
 interface AccessTokenPayload {
   sub: string;
+  ver?: number;
 }
+
+export const SESSION_REVOKED = 'Phiên đăng nhập đã hết hiệu lực vì mật khẩu vừa thay đổi, vui lòng đăng nhập lại.';
 
 @Injectable()
 export class AuthService {
@@ -62,7 +66,8 @@ export class AuthService {
     return this.buildAuthResponse(user);
   }
 
-  async changePassword(userId: string, dto: ChangePasswordDto): Promise<{ message: string }> {
+  // Đổi mật khẩu đăng xuất mọi phiên khác; thiết bị đang đổi nhận token mới để vẫn đăng nhập.
+  async changePassword(userId: string, dto: ChangePasswordDto): Promise<AuthResponseDto & { message: string }> {
     const user = await this.users.findOneBy({ id: userId });
     if (!user) throw new UnauthorizedException('Tài khoản không tồn tại.');
     if (!user.password_hash) {
@@ -71,8 +76,12 @@ export class AuthService {
     if (!verifyPassword(dto.current_password, user.password_hash)) {
       throw new UnauthorizedException('Mật khẩu hiện tại không đúng.');
     }
-    await this.users.update({ id: user.id }, { password_hash: hashPassword(dto.new_password) });
-    return { message: 'Đổi mật khẩu thành công.' };
+    await this.users.update(
+      { id: user.id },
+      { password_hash: hashPassword(dto.new_password), token_version: () => 'token_version + 1' },
+    );
+    const updated = await this.users.findOneByOrFail({ id: user.id });
+    return { message: 'Đổi mật khẩu thành công.', ...(await this.buildAuthResponse(updated)) };
   }
 
   async loginWithGoogle(idToken: string): Promise<AuthResponseDto> {
@@ -155,7 +164,7 @@ export class AuthService {
   }
 
   private async buildAuthResponse(user: User): Promise<AuthResponseDto> {
-    const payload: AccessTokenPayload = { sub: user.id };
+    const payload: AccessTokenPayload = { sub: user.id, ver: user.token_version ?? 0 };
     return {
       access_token: await this.jwt.signAsync(payload),
       user: { id: user.id, email: user.email, name: user.name },
@@ -173,6 +182,9 @@ export class AuthService {
     const user = typeof payload.sub === 'string' ? await this.users.findOneBy({ id: payload.sub }) : null;
     if (!user) {
       throw new UnauthorizedException('Tài khoản không còn tồn tại, vui lòng đăng nhập lại.');
+    }
+    if ((payload.ver ?? 0) !== user.token_version) {
+      throw new UnauthorizedException(SESSION_REVOKED);
     }
     return user;
   }
