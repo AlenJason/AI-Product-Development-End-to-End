@@ -94,7 +94,9 @@ describe('Đăng nhập & tài khoản (e2e, AUTH_MODE=mock, DB trong RAM)', () 
       .post('/api/v1/auth/change-password')
       .set('Authorization', `Bearer ${logged.body.access_token}`)
       .send({ current_password: 'wrong', new_password: 'newpassword99' })
-      .expect(401);
+      // 400, không phải 401: app coi mọi 401 kèm token là hết phiên và đăng xuất người dùng.
+      .expect(400)
+      .expect((res) => expect(res.body.message).toBe('Mật khẩu hiện tại không đúng.'));
 
     await http()
       .post('/api/v1/auth/change-password')

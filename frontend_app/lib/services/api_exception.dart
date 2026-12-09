@@ -20,15 +20,22 @@ class ApiTimeoutException extends ApiException {
 
 // 400. `details` là câu của class-validator (tiếng Anh, chỉ tên trường, không có giá trị) — để debug, không hiện
 // cho người dùng.
+// Máy chủ trả đúng một câu (tiếng Việt, ví dụ "Mã xác nhận không đúng hoặc đã hết hạn.") → hiện câu đó.
 class ValidationException extends ApiException {
-  const ValidationException(this.details) : super('Thông tin gửi lên chưa hợp lệ. Vui lòng kiểm tra lại hồ sơ.');
+  const ValidationException(this.details, [super.message = 'Thông tin gửi lên chưa hợp lệ. Vui lòng kiểm tra lại hồ sơ.']);
 
   final List<String> details;
 }
 
 // 401: phiên đăng nhập hết hạn/tài khoản đã xoá, hoặc id_token không hợp lệ khi đăng nhập.
+// Khi đăng nhập (chưa gửi token) thì `message` là câu của máy chủ, ví dụ "Email hoặc mật khẩu không đúng.".
 class UnauthorizedException extends ApiException {
-  const UnauthorizedException() : super('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  const UnauthorizedException([super.message = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.']);
+}
+
+// 429: thử quá nhiều lần (đăng nhập sai, gửi mã). `message` là câu máy chủ, có số phút phải chờ.
+class TooManyRequestsException extends ApiException {
+  const TooManyRequestsException([super.message = 'Bạn thử quá nhiều lần. Vui lòng thử lại sau ít phút.']);
 }
 
 class NotFoundException extends ApiException {

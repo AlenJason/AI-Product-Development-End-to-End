@@ -74,7 +74,7 @@ export class AuthService {
       throw new BadRequestException('Tài khoản này chưa thiết lập mật khẩu.');
     }
     if (!verifyPassword(dto.current_password, user.password_hash)) {
-      throw new UnauthorizedException('Mật khẩu hiện tại không đúng.');
+      throw new BadRequestException('Mật khẩu hiện tại không đúng.');
     }
     await this.users.update(
       { id: user.id },

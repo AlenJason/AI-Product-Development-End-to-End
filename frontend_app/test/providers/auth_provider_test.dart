@@ -81,4 +81,18 @@ void main() {
     expect(halfBackend.api.accessToken, isNull);
     expect(halfPrefs.getKeys(), isEmpty);
   });
+
+  test('đổi mật khẩu: lưu token mới máy chủ trả về và dùng nó cho request sau (token cũ đã bị thu hồi)', () async {
+    final (auth, backend, prefs) = await create(saved);
+    backend.responses['/api/v1/auth/change-password'] = {
+      ...login,
+      'access_token': 'token-moi-sau-doi-mat-khau',
+      'message': 'Đổi mật khẩu thành công.',
+    };
+    expect(await auth.changePassword(currentPassword: 'oldpass1', newPassword: 'newpass1'), isTrue);
+    expect(prefs.getString(AuthProvider.tokenKey), 'token-moi-sau-doi-mat-khau');
+    await backend.api.history();
+    expect(backend.requests.last.headers['Authorization'], 'Bearer token-moi-sau-doi-mat-khau');
+    expect(auth.isSignedIn, isTrue);
+  });
 }

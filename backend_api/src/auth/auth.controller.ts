@@ -119,7 +119,8 @@ export class AuthController {
     summary: 'Đổi mật khẩu cho tài khoản đang đăng nhập; mọi phiên khác bị đăng xuất, response có token mới cho máy này',
   })
   @ApiOkResponse({ type: ChangePasswordResponseDto })
-  @ApiUnauthorizedResponse({ description: 'Chưa đăng nhập hoặc mật khẩu hiện tại không đúng' })
+  @ApiBadRequestResponse({ description: 'Mật khẩu hiện tại không đúng' })
+  @ApiUnauthorizedResponse({ description: 'Chưa đăng nhập hoặc phiên đã hết hiệu lực' })
   changePassword(
     @CurrentUser() user: User,
     @Body() dto: ChangePasswordDto,

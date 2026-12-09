@@ -119,4 +119,15 @@ void main() {
     await pumpLogin(tester, health: {...loadFixture('health'), 'password_reset': 'disabled'});
     expect(find.byKey(const Key('auth-forgot-link')), findsNothing);
   });
+
+  testWidgets('đăng nhập bị giới hạn (429) → hiện đúng câu máy chủ có số phút phải chờ', (tester) async {
+    final (backend, auth) = await pumpLogin(tester);
+    backend.failWith = 429;
+    await tester.enterText(find.byKey(const Key('auth-email-input')), 'minh@vku.edu.vn');
+    await tester.enterText(find.byKey(const Key('auth-password-input')), 'secret123');
+    await tester.tap(find.byKey(const Key('auth-submit-button')));
+    await tester.pumpAndSettle();
+    expect(auth.isSignedIn, isFalse);
+    expect(find.text(loadFixture('error_429')['message'] as String), findsOneWidget);
+  });
 }

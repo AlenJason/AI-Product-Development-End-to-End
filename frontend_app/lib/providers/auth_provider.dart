@@ -191,9 +191,12 @@ class AuthProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await _api.changePassword(
-        currentPassword: currentPassword,
-        newPassword: newPassword,
+      // Máy chủ đã đăng xuất mọi phiên cũ (kể cả token đang dùng) → lưu token mới để máy này vẫn đăng nhập.
+      await _saveSession(
+        await _api.changePassword(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        ),
       );
       return true;
     } catch (error) {
@@ -271,17 +274,20 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> _saveSession(AuthResult result) async {
+    _api.accessToken = result.accessToken;
+    _user = result.user;
+    _sessionExpired = false;
+    await _prefs.setString(tokenKey, result.accessToken);
+    await _prefs.setString(userKey, jsonEncode(result.user.toJson()));
+  }
+
   Future<void> _runAuth(Future<AuthResult> Function() action) async {
     _busy = true;
     _error = null;
     notifyListeners();
     try {
-      final result = await action();
-      _api.accessToken = result.accessToken;
-      _user = result.user;
-      _sessionExpired = false;
-      await _prefs.setString(tokenKey, result.accessToken);
-      await _prefs.setString(userKey, jsonEncode(result.user.toJson()));
+      await _saveSession(await action());
     } catch (error) {
       _error = error is ApiException
           ? error.message

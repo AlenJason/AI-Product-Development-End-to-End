@@ -47,7 +47,7 @@ class FakeBackend {
       final custom = responses[request.url.path];
       if (custom != null) return _json(custom, 200);
       if (request.url.path == '/api/v1/auth/change-password') {
-        return _json({'message': 'Đổi mật khẩu thành công.'}, 200);
+        return _json({...loadFixture('auth_login'), 'message': 'Đổi mật khẩu thành công.'}, 200);
       }
       if (request.url.path == '/api/v1/me/profile') {
         if (request.method == 'PUT') {
