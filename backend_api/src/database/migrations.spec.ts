@@ -26,6 +26,9 @@ describe('database migrations', () => {
 
   it('reverts cleanly', async () => {
     await dataSource.undoLastMigration();
+    const userColumns = (await dataSource.query("PRAGMA table_info('users')")) as { name: string }[];
+    expect(userColumns.map((c) => c.name)).not.toContain('password_reset_requested_at');
+    await dataSource.undoLastMigration();
     expect(
       await dataSource.query("SELECT name FROM sqlite_master WHERE name = 'password_reset_codes'"),
     ).toEqual([]);

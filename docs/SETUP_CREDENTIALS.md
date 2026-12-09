@@ -240,7 +240,7 @@ Thiếu `BREVO_API_KEY` hoặc `MAIL_FROM` khi `MAIL_MODE=brevo` → backend d�
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| `/forgot` trả 503, log `Gửi email đặt lại mật khẩu thất bại` | Khoá Brevo sai/bị khoá, hoặc `MAIL_FROM` chưa xác minh | Kiểm tra mục 3.1; xem **Transactional → Logs** trên Brevo |
+| App báo đã gửi nhưng không có email; log backend `Gửi email đặt lại mật khẩu thất bại` | Khoá Brevo sai/bị khoá, hoặc `MAIL_FROM` chưa xác minh (email gửi ở chế độ nền nên `/forgot` vẫn trả 200; mã bị huỷ) | Kiểm tra mục 3.1; xem **Transactional → Logs** trên Brevo |
 | Không nhận được email | Rơi vào Spam, hoặc đang trong 60 giây chờ / đã đủ 5 mã trong giờ | Xem Spam; chờ rồi bấm "Gửi lại mã" |
 
 Giới hạn đã chấp nhận: đặt lại mật khẩu không đăng xuất các phiên cũ (JWT cũ vẫn dùng được tới khi hết hạn 7 ngày); đăng nhập mật khẩu chưa có giới hạn số lần thử.

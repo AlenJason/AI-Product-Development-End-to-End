@@ -36,7 +36,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Gửi mã OTP 6 số đặt lại mật khẩu qua email (không lộ email có tồn tại hay không)' })
   @ApiOkResponse({ type: ForgotPasswordResponseDto })
-  @ApiServiceUnavailableResponse({ description: 'Máy chủ chưa cấu hình gửi email, hoặc gửi email thất bại' })
+  @ApiServiceUnavailableResponse({ description: 'Máy chủ chưa cấu hình gửi email (MAIL_MODE)' })
   async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<ForgotPasswordResponseDto> {
     await this.passwordReset.requestCode(dto.email);
     return { message: 'Nếu email đã đăng ký, mã xác nhận đã được gửi.', resend_after_seconds: RESEND_AFTER_SECONDS };

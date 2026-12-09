@@ -45,6 +45,7 @@ export class PasswordResetService {
   }
 
   // Gửi mã nếu email có tài khoản. Chờ gửi lại / quá số mã trong giờ → im lặng không gửi (người gọi luôn nhận 200).
+  // Chỉ báo 503 khi máy chủ chưa cấu hình gửi email (không phụ thuộc email nào).
   async requestCode(rawEmail: string): Promise<void> {
     if (!this.enabled) throw new ServiceUnavailableException(PASSWORD_RESET_DISABLED);
     const email = normalizeEmail(rawEmail);
@@ -54,10 +55,19 @@ export class PasswordResetService {
       return;
     }
     const now = this.now();
-    const latest = await this.codes.findOne({ where: { user_id: user.id }, order: { created_at: 'DESC' } });
-    if (latest && now.getTime() - latest.created_at.getTime() < RESEND_AFTER_SECONDS * 1000) return;
     const recent = await this.codes.countBy({ user_id: user.id, created_at: MoreThan(new Date(now.getTime() - HOUR_MS)) });
     if (recent >= MAX_CODES_PER_HOUR) return;
+    // Chốt thời gian chờ bằng một câu UPDATE có điều kiện: hai request cùng lúc thì chỉ một request cấp mã.
+    const claimed = await this.users
+      .createQueryBuilder()
+      .update(User)
+      .set({ password_reset_requested_at: now })
+      .where('id = :id AND (password_reset_requested_at IS NULL OR password_reset_requested_at <= :cutoff)', {
+        id: user.id,
+        cutoff: new Date(now.getTime() - RESEND_AFTER_SECONDS * 1000),
+      })
+      .execute();
+    if (!claimed.affected) return;
 
     await this.codes.update({ user_id: user.id, consumed_at: IsNull() }, { consumed_at: now });
     const code = this.randomCode();
@@ -71,13 +81,12 @@ export class PasswordResetService {
         created_at: now,
       }),
     );
-    try {
-      await this.mail.sendResetCode(email, code);
-    } catch {
-      await this.codes.delete({ id: row.id });
+    // Không chờ gửi xong: thời gian phản hồi như nhau dù email có tài khoản hay không (không lộ ai đã đăng ký).
+    // Gửi lỗi → huỷ mã; người dùng bấm "Gửi lại mã" sau 60 giây.
+    void this.mail.sendResetCode(email, code).catch(async () => {
       this.logger.error('Gửi email đặt lại mật khẩu thất bại');
-      throw new ServiceUnavailableException(PASSWORD_RESET_DISABLED);
-    }
+      await this.codes.delete({ id: row.id }).catch(() => undefined);
+    });
   }
 
   // Mã đúng → đổi mật khẩu, mã hết hiệu lực, trả user để cấp JWT. Mọi trường hợp sai → cùng một câu 400.

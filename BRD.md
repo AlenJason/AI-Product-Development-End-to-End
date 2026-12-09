@@ -381,7 +381,7 @@ Response (200):
 
 **`DELETE /api/v1/me`** *(bổ sung bản 2.4.0, FR-6.4)* — cần đăng nhập. Xoá tài khoản và toàn bộ lịch sử; trả 204, không có nội dung. Token cũ không dùng được nữa.
 
-**`POST /api/v1/auth/password/forgot`** *(bổ sung bản 2.7.0, FR-6.5)* — không cần đăng nhập. Request `{ "email": "minh@vku.edu.vn" }`. Response luôn 200 `{ "message": "Nếu email đã đăng ký, mã xác nhận đã được gửi.", "resend_after_seconds": 60 }`; email sai định dạng → 400; máy chủ chưa cấu hình gửi email hoặc gửi lỗi → 503 `Chức năng quên mật khẩu tạm chưa khả dụng.`
+**`POST /api/v1/auth/password/forgot`** *(bổ sung bản 2.7.0, FR-6.5)* — không cần đăng nhập. Request `{ "email": "minh@vku.edu.vn" }`. Response luôn 200 `{ "message": "Nếu email đã đăng ký, mã xác nhận đã được gửi.", "resend_after_seconds": 60 }`; email sai định dạng → 400; máy chủ chưa cấu hình gửi email → 503 `Chức năng quên mật khẩu tạm chưa khả dụng.` Email được gửi ở chế độ nền nên thời gian phản hồi như nhau dù email có tài khoản hay không; gửi lỗi thì mã bị huỷ, người dùng bấm gửi lại sau 60 giây.
 
 **`POST /api/v1/auth/password/reset`** *(bổ sung bản 2.7.0, FR-6.5)* — không cần đăng nhập. Request `{ "email", "code": "123456", "new_password" }` (mã đúng 6 chữ số, mật khẩu như khi đăng ký). Đúng → 200 cùng dạng response đăng nhập `{ access_token, user }`. Mã sai, hết hạn hoặc hết lượt → 400 `Mã xác nhận không đúng hoặc đã hết hạn.`
 

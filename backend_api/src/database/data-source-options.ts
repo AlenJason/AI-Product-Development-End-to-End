@@ -12,6 +12,7 @@ import { UserPasswords1794000000000 } from './migrations/1794000000000-user-pass
 import { UserProfile1794500000000 } from './migrations/1794500000000-user-profile.js';
 import { ReadableSchema1795540000000 } from './migrations/1795540000000-readable-schema.js';
 import { PasswordResetCodes1796000000000 } from './migrations/1796000000000-password-reset-codes.js';
+import { PasswordResetCooldown1796100000000 } from './migrations/1796100000000-password-reset-cooldown.js';
 
 export const DEFAULT_DATABASE_PATH = 'database.sqlite';
 const ENTITIES = [User, PlanRecord, FeedbackReceipt, PlanMealItem, PlanWorkoutItem, PasswordResetCode];
@@ -30,6 +31,7 @@ export function dataSourceOptions(database: string): DataSourceOptions {
       UserProfile1794500000000,
       ReadableSchema1795540000000,
       PasswordResetCodes1796000000000,
+      PasswordResetCooldown1796100000000,
     ],
     migrationsRun: true,
     synchronize: false,

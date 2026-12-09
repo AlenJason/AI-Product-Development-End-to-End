@@ -91,7 +91,7 @@
 | `log` (mặc định ngoài production) | Ghi log `"[DEV] Mã đặt lại mật khẩu cho <email>: <code>"` — chỉ để phát triển. |
 | `brevo` | Gọi Brevo Transactional Email HTTP API (`BREVO_API_KEY`, `MAIL_FROM` là email đã xác minh trên Brevo; gói free 300 email/ngày). Dùng `fetch`, timeout 10 s, không thêm dependency. |
 
-Chọn HTTP API thay cho SMTP vì nền tảng free thường chặn cổng SMTP ra ngoài và không cần thêm thư viện. Production + `MAIL_MODE=log` (hoặc thiếu biến) → `/forgot` trả **503** `'Chức năng quên mật khẩu tạm chưa khả dụng.'` và `/health` báo `password_reset: "disabled"`. Gửi mail lỗi → **503** cùng câu, mã vừa tạo bị huỷ. Nội dung email: tiếng Việt, mã + thời hạn 10 phút + "Nếu bạn không yêu cầu, hãy bỏ qua email này".
+Chọn HTTP API thay cho SMTP vì nền tảng free thường chặn cổng SMTP ra ngoài và không cần thêm thư viện. Production + `MAIL_MODE=log` (hoặc thiếu biến) → `/forgot` trả **503** `'Chức năng quên mật khẩu tạm chưa khả dụng.'` và `/health` báo `password_reset: "disabled"`. ~~Gửi mail lỗi → **503** cùng câu~~ (đã đổi sau review: gửi nền, lỗi chỉ ghi log và huỷ mã — xem mục "Sửa sau review"). Nội dung email: tiếng Việt, mã + thời hạn 10 phút + "Nếu bạn không yêu cầu, hãy bỏ qua email này".
 
 ### Flutter
 
@@ -103,6 +103,11 @@ Chọn HTTP API thay cho SMTP vì nền tảng free thường chặn cổng SMTP
 - `ApiClient.forgotPassword()`, `resetPassword()`; `AuthProvider.requestPasswordReset()`, `resetPassword()`.
 
 **Test:** backend unit (`password-reset.service.spec.ts`: hết hạn, sai 5 lần, gửi lại quá sớm, mã cũ bị vô hiệu, email không tồn tại không gửi mail, mail lỗi → 503) + e2e (luồng đầy đủ với `FakeMailSender` bắt mã); Flutter widget test cho sheet 2 bước với `FakeBackend`.
+
+### Sửa sau review (09/12/2026)
+
+- Gửi email chạy nền: `/forgot` trả lời ngay như nhau với mọi email (không lộ tài khoản qua thời gian phản hồi). Gửi lỗi → ghi log, huỷ mã, **không** trả 503 nữa; 503 chỉ còn khi máy chủ chưa cấu hình mail.
+- Thời gian chờ 60 giây chốt bằng `UPDATE users SET password_reset_requested_at … WHERE … <= now-60s` (atomic); lượt thử chốt bằng UPDATE có điều kiện trên dòng mã.
 
 ### Giới hạn đã biết (không làm trong spec này)
 

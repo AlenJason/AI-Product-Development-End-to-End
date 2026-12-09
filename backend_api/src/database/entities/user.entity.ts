@@ -19,6 +19,10 @@ export class User {
   @Column({ type: 'text', nullable: true })
   profile_json: string | null;
 
+  // Lần gần nhất cấp mã quên mật khẩu — chốt thời gian chờ 60 giây bằng UPDATE có điều kiện (atomic).
+  @Column({ type: 'datetime', nullable: true })
+  password_reset_requested_at: Date | null;
+
   // Các trường thể chất hiển thị rõ ràng khi xem bảng (không cần bóc tách JSON)
   @Column({ type: 'integer', nullable: true })
   age: number | null;

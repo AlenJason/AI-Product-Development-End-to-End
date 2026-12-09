@@ -62,7 +62,7 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 | Hạng mục kiểm chứng | Kết quả ghi nhận |
 |---|---|
 | Backend `npm run typecheck` / `lint` / `build` | PASS (`lint` 0 lỗi, 0 cảnh báo trên 132 files) |
-| Backend Unit tests (`npm test`) | **534** ca: PASS trên CI Ubuntu; trên macOS 2 ca `test/extract.spec.ts` lỗi do `tmpdir` là symlink (có từ trước, không liên quan) — 09/12/2026 |
+| Backend Unit tests (`npm test`) | **538/538 PASS** (cả macOS và CI Ubuntu) — 09/12/2026 |
 | Backend E2E tests (`npm run test:e2e`) | **135 PASS**, 1 skip (12 files) — 09/12/2026 |
 | MySQL `smartfit_db` live schema | Bảng `users` (`id`, `email`, `name`, `password_hash`, `created_at` — không còn `google_sub`), `plan_records`, `feedback_receipts` |
 | Groq API live (`scripts/test-groq-plan.mjs`, `test-groq-adjustments.mjs`) | **PASS** (`source: groq`, `10.5s`, target 1624 → `[1625, 1635, 1625]`; swap món/bài HTTP 200) |
@@ -961,7 +961,6 @@ Các hạng mục đã hoàn thành đầy đủ trong dự án:
 
 - **Lỗi chức năng tồn đọng:** Không còn bug chức năng mở nào trên các luồng cốt lõi của ứng dụng.
 - **Giới hạn đã chấp nhận (PR #11):** đặt lại mật khẩu không thu hồi JWT cũ (JWT chỉ có `sub`); đăng nhập mật khẩu chưa có rate limit chống dò.
-- **macOS:** `test/extract.spec.ts` lỗi 2 ca trên máy Mac (tmpdir là symlink `/var` → `/private/var`, `extract.cjs` cố ý từ chối symlink); CI Ubuntu không bị.
 - **Lưu ý đóng gói / deploy:** Nếu xuất bản public, cần cấu hình keystore release riêng thay vì debug signing, thiết lập `applicationId` chính thức và biến môi trường production (`JWT_SECRET`, `GROQ_API_KEY`, `DB_*`, `CORS_ORIGINS`, `AUTH_MODE`/`GOOGLE_CLIENT_ID`, `MAIL_MODE`/`BREVO_API_KEY`/`MAIL_FROM`) — xem `docs/DEPLOY_CHECKLIST.md`.
 
 ## 9. Dependencies

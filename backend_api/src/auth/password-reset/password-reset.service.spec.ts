@@ -12,9 +12,12 @@ import { PasswordResetService } from './password-reset.service.js';
 class FakeMailSender extends MailSender {
   sent: { to: string; code: string }[] = [];
   fail = false;
+  // Giữ email "đang gửi" mãi (giả lập Brevo chậm) để kiểm tra requestCode không chờ gửi xong.
+  hang = false;
   async sendResetCode(to: string, code: string): Promise<void> {
-    if (this.fail) throw new Error('Brevo trả HTTP 500');
     this.sent.push({ to, code });
+    if (this.hang) return new Promise(() => {});
+    if (this.fail) throw new Error('Brevo trả HTTP 500');
   }
 }
 
@@ -156,15 +159,34 @@ describe('PasswordResetService', () => {
     expect(verifyPassword('firstpass1', saved.password_hash!)).toBe(true);
   });
 
-  it('returns 503 and drops the code when the mail cannot be sent', async () => {
+  it('does not wait for the mail: a slow provider cannot reveal which emails have accounts', async () => {
+    await addUser('minh@vku.edu.vn');
+    mail.hang = true;
+    const outcome = await Promise.race([
+      build().requestCode('minh@vku.edu.vn').then(() => 'answered'),
+      new Promise((resolve) => setTimeout(() => resolve('still waiting'), 200)),
+    ]);
+    expect(outcome).toBe('answered');
+    expect(mail.sent).toHaveLength(1);
+  });
+
+  it('drops the code (without failing the request) when the mail cannot be sent', async () => {
     await addUser('minh@vku.edu.vn');
     const service = build();
     mail.fail = true;
-    await expect(service.requestCode('minh@vku.edu.vn')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await service.requestCode('minh@vku.edu.vn');
+    await vi.waitFor(async () => expect(await ds.getRepository(PasswordResetCode).count()).toBe(0));
     await expect(service.resetPassword('minh@vku.edu.vn', '123456', 'newpass1')).rejects.toBeInstanceOf(
       BadRequestException,
     );
-    expect(await ds.getRepository(PasswordResetCode).count()).toBe(0);
+  });
+
+  it('two requests at the same instant send only one code (atomic 60 s cooldown)', async () => {
+    await addUser('minh@vku.edu.vn');
+    const service = build();
+    await Promise.all([service.requestCode('minh@vku.edu.vn'), service.requestCode('minh@vku.edu.vn')]);
+    expect(mail.sent).toHaveLength(1);
+    expect(await ds.getRepository(PasswordResetCode).count()).toBe(1);
   });
 
   it('returns 503 for every email when mail is disabled', async () => {
