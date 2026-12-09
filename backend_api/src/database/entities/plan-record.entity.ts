@@ -52,7 +52,8 @@ export class PlanRecord {
   plan_json: MealPlanResponseDto;
 
   // Code tự gán (mili-giây); mặc định của SQLite chỉ chính xác tới giây, hai plan liền nhau sẽ trùng giờ.
-  @Column({ type: 'datetime' })
+  // precision 3: MySQL `datetime` mặc định bỏ phần mili-giây → lịch sử trong cùng một giây sắp xếp ngẫu nhiên.
+  @Column({ type: 'datetime', precision: 3 })
   created_at: Date;
 
   @OneToMany(() => PlanMealItem, (meal) => meal.plan)

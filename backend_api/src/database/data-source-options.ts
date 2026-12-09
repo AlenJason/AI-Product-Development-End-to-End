@@ -13,9 +13,40 @@ import { UserProfile1794500000000 } from './migrations/1794500000000-user-profil
 import { ReadableSchema1795540000000 } from './migrations/1795540000000-readable-schema.js';
 import { PasswordResetCodes1796000000000 } from './migrations/1796000000000-password-reset-codes.js';
 import { PasswordResetCooldown1796100000000 } from './migrations/1796100000000-password-reset-cooldown.js';
+import { PlanCreatedAtMs1796150000000 } from './migrations/1796150000000-plan-created-at-ms.js';
+import { MysqlBaseline1796200000000 } from './migrations/mysql/1796200000000-mysql-baseline.js';
+import { MysqlPasswordReset1796200000001 } from './migrations/mysql/1796200000001-mysql-password-reset.js';
+import { MysqlPlanCreatedAtMs1796200000002 } from './migrations/mysql/1796200000002-mysql-plan-created-at-ms.js';
 
 export const DEFAULT_DATABASE_PATH = 'database.sqlite';
 const ENTITIES = [User, PlanRecord, FeedbackReceipt, PlanMealItem, PlanWorkoutItem, PasswordResetCode];
+
+// Bộ migration riêng cho MySQL/TiDB (cú pháp khác SQLite). Đổi entity = thêm migration cho CẢ HAI bộ.
+export const MYSQL_MIGRATIONS = [MysqlBaseline1796200000000, MysqlPasswordReset1796200000001, MysqlPlanCreatedAtMs1796200000002];
+
+export interface MysqlConnection {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  database: string;
+  ssl?: { minVersion: 'TLSv1.2'; rejectUnauthorized: boolean };
+}
+
+// Dùng chung cho app, script db:migrate và test MySQL. Không bao giờ synchronize: TypeORM có thể xoá cột kèm dữ liệu
+// khi entity đổi tên/kiểu — mọi thay đổi schema đi qua MYSQL_MIGRATIONS.
+export function mysqlDataSourceOptions(conn: MysqlConnection, runMigrations = true): DataSourceOptions {
+  return {
+    type: 'mysql',
+    ...conn,
+    entities: ENTITIES,
+    migrations: MYSQL_MIGRATIONS,
+    migrationsRun: runMigrations,
+    synchronize: false,
+    bigNumberStrings: false,
+    charset: 'utf8mb4',
+  };
+}
 
 // Dùng chung cho DatabaseModule và test. Không bao giờ bật `synchronize` cho SQLite: TypeORM có thể xoá cột
 // và dữ liệu khi entity đổi. Đổi entity = viết migration mới.
@@ -32,6 +63,7 @@ export function dataSourceOptions(database: string): DataSourceOptions {
       ReadableSchema1795540000000,
       PasswordResetCodes1796000000000,
       PasswordResetCooldown1796100000000,
+      PlanCreatedAtMs1796150000000,
     ],
     migrationsRun: true,
     synchronize: false,
@@ -46,19 +78,18 @@ export function resolveDataSourceOptions(config: ConfigService): DataSourceOptio
     // Mặc định không kiểm chứng chỉ để giữ hành vi bản deploy hiện tại; bật DB_SSL_REJECT_UNAUTHORIZED=true để chống
     // nghe lén giữa backend và TiDB (docs/DEPLOY_CHECKLIST.md).
     const verifyCert = config.get<string>('DB_SSL_REJECT_UNAUTHORIZED')?.trim().toLowerCase() === 'true';
-    return {
-      type: 'mysql',
-      host: config.get<string>('DB_HOST')?.trim() || 'localhost',
-      port: Number(config.get<string>('DB_PORT')) || 3306,
-      username: config.get<string>('DB_USERNAME')?.trim() || 'root',
-      password: config.get<string>('DB_PASSWORD') ?? '',
-      database: config.get<string>('DB_DATABASE')?.trim() || 'smartfit_db',
-      entities: ENTITIES,
-      synchronize: true,
-      bigNumberStrings: false,
-      charset: 'utf8mb4',
-      ssl: useSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: verifyCert } : undefined,
-    };
+    return mysqlDataSourceOptions(
+      {
+        host: config.get<string>('DB_HOST')?.trim() || 'localhost',
+        port: Number(config.get<string>('DB_PORT')) || 3306,
+        username: config.get<string>('DB_USERNAME')?.trim() || 'root',
+        password: config.get<string>('DB_PASSWORD') ?? '',
+        database: config.get<string>('DB_DATABASE')?.trim() || 'smartfit_db',
+        ssl: useSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: verifyCert } : undefined,
+      },
+      // false: chỉ chạy migration bằng `npm run db:migrate` (ví dụ ở bước build), không chạy lúc khởi động.
+      config.get<string>('DATABASE_RUN_MIGRATIONS')?.trim().toLowerCase() !== 'false',
+    );
   }
   return dataSourceOptions(
     config.get<string>('DATABASE_PATH')?.trim() || DEFAULT_DATABASE_PATH,

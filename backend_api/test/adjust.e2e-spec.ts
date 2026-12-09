@@ -684,7 +684,8 @@ describe('Đổi món (e2e, chế độ giả lập)', () => {
       const userPlan = (
         await post('/api/v1/generate-plan', PROFILE, token).expect(200)
       ).body;
-      await db.query('DROP TABLE plan_records');
+      // Bảng con trước: MySQL không cho xoá bảng cha còn khoá ngoại trỏ tới.
+      for (const table of ['plan_meal_items', 'plan_workout_items', 'plan_records']) await db.query(`DROP TABLE ${table}`);
       fake.reply({
         kind: 'json',
         body: {

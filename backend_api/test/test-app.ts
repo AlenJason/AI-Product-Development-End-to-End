@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../src/app.setup.js';
+import { createTempDatabase, mysqlTarget } from './mysql-test-db.js';
 
 export interface TestApp {
   app: INestApplication;
@@ -18,9 +19,19 @@ export async function createTestApp(
     builder,
   ) => builder,
 ): Promise<TestApp> {
+  // TEST_MYSQL_URL (CI job mysql): mỗi app chạy trên một database MySQL tạm riêng, xoá khi đóng.
+  const mysqlDb = process.env.TEST_MYSQL_URL ? await createTempDatabase('smartfit_e2e') : null;
+  const target = mysqlDb ? mysqlTarget() : null;
   const pinned: Record<string, string> = {
-    DB_TYPE: 'sqlite',
+    DB_TYPE: mysqlDb ? 'mysql' : 'sqlite',
     DATABASE_PATH: ':memory:',
+    DB_HOST: target?.host ?? '',
+    DB_PORT: target ? String(target.port) : '',
+    DB_USERNAME: target?.username ?? '',
+    DB_PASSWORD: target?.password ?? '',
+    DB_DATABASE: mysqlDb?.name ?? '',
+    DB_SSL: '',
+    DATABASE_RUN_MIGRATIONS: '',
     AUTH_MODE: 'mock',
     GOOGLE_CLIENT_ID: '',
     JWT_SECRET: '',
@@ -66,10 +77,12 @@ export async function createTestApp(
       close: async () => {
         await app.close();
         restore();
+        await mysqlDb?.drop();
       },
     };
   } catch (error) {
     restore();
+    await mysqlDb?.drop();
     throw error;
   }
 }

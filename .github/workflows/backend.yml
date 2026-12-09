@@ -40,6 +40,40 @@ jobs:
       - run: npm run test:e2e
       - run: npm run test:smoke
 
+  # Production chạy MySQL (TiDB): migration MySQL + toàn bộ e2e trên MySQL thật, mỗi app test một database tạm.
+  mysql:
+    name: backend_api (MySQL 8.4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_MYSQL_URL: mysql://root@127.0.0.1:3306
+    defaults:
+      run:
+        working-directory: backend_api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend_api/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx vitest run src/database/migrations.mysql.spec.ts
+      - run: npm run test:e2e
+
   ai_workspace:
     name: ai_workspace (type-check)
     runs-on: ubuntu-latest
