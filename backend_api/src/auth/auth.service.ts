@@ -149,6 +149,11 @@ export class AuthService {
     }
   }
 
+  // Cấp JWT cho user đã xác thực bằng cách khác (đặt lại mật khẩu qua OTP).
+  issueToken(user: User): Promise<AuthResponseDto> {
+    return this.buildAuthResponse(user);
+  }
+
   private async buildAuthResponse(user: User): Promise<AuthResponseDto> {
     const payload: AccessTokenPayload = { sub: user.id };
     return {

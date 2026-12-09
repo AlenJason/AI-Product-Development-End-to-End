@@ -3,6 +3,7 @@ import type { DataSourceOptions } from 'typeorm';
 import { PlanRecord } from './entities/plan-record.entity.js';
 import { User } from './entities/user.entity.js';
 import { FeedbackReceipt } from './entities/feedback-receipt.entity.js';
+import { PasswordResetCode } from './entities/password-reset-code.entity.js';
 import { PlanMealItem } from './entities/plan-meal-item.entity.js';
 import { PlanWorkoutItem } from './entities/plan-workout-item.entity.js';
 import { InitialSchema1790208000000 } from './migrations/1790208000000-initial-schema.js';
@@ -10,9 +11,10 @@ import { FeedbackReceipts1793498400000 } from './migrations/1793498400000-feedba
 import { UserPasswords1794000000000 } from './migrations/1794000000000-user-passwords.js';
 import { UserProfile1794500000000 } from './migrations/1794500000000-user-profile.js';
 import { ReadableSchema1795540000000 } from './migrations/1795540000000-readable-schema.js';
+import { PasswordResetCodes1796000000000 } from './migrations/1796000000000-password-reset-codes.js';
 
 export const DEFAULT_DATABASE_PATH = 'database.sqlite';
-const ENTITIES = [User, PlanRecord, FeedbackReceipt, PlanMealItem, PlanWorkoutItem];
+const ENTITIES = [User, PlanRecord, FeedbackReceipt, PlanMealItem, PlanWorkoutItem, PasswordResetCode];
 
 // Dùng chung cho DatabaseModule và test. Không bao giờ bật `synchronize` cho SQLite: TypeORM có thể xoá cột
 // và dữ liệu khi entity đổi. Đổi entity = viết migration mới.
@@ -27,6 +29,7 @@ export function dataSourceOptions(database: string): DataSourceOptions {
       UserPasswords1794000000000,
       UserProfile1794500000000,
       ReadableSchema1795540000000,
+      PasswordResetCodes1796000000000,
     ],
     migrationsRun: true,
     synchronize: false,

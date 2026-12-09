@@ -26,6 +26,10 @@ describe('database migrations', () => {
 
   it('reverts cleanly', async () => {
     await dataSource.undoLastMigration();
+    expect(
+      await dataSource.query("SELECT name FROM sqlite_master WHERE name = 'password_reset_codes'"),
+    ).toEqual([]);
+    await dataSource.undoLastMigration();
     await dataSource.undoLastMigration();
     await dataSource.undoLastMigration();
     await dataSource.undoLastMigration();

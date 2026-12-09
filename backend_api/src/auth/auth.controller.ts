@@ -3,7 +3,9 @@ import {
   ApiBearerAuth,
   ApiNoContentResponse,
   ApiOkResponse,
+  ApiBadRequestResponse,
   ApiNotFoundResponse,
+  ApiServiceUnavailableResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -13,6 +15,9 @@ import { AUTH_CONFIG, type AuthConfig } from './auth-config.js';
 import { AuthService } from './auth.service.js';
 import { AuthResponseDto } from './dto/auth-response.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { ForgotPasswordDto, ForgotPasswordResponseDto } from './dto/forgot-password.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { PasswordResetService, RESEND_AFTER_SECONDS } from './password-reset/password-reset.service.js';
 import { GoogleLoginDto } from './dto/google-login.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -24,7 +29,28 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+    private readonly passwordReset: PasswordResetService,
   ) {}
+
+  @Post('auth/password/forgot')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Gửi mã OTP 6 số đặt lại mật khẩu qua email (không lộ email có tồn tại hay không)' })
+  @ApiOkResponse({ type: ForgotPasswordResponseDto })
+  @ApiServiceUnavailableResponse({ description: 'Máy chủ chưa cấu hình gửi email, hoặc gửi email thất bại' })
+  async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<ForgotPasswordResponseDto> {
+    await this.passwordReset.requestCode(dto.email);
+    return { message: 'Nếu email đã đăng ký, mã xác nhận đã được gửi.', resend_after_seconds: RESEND_AFTER_SECONDS };
+  }
+
+  @Post('auth/password/reset')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Đặt mật khẩu mới bằng mã OTP; thành công thì đăng nhập luôn' })
+  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiBadRequestResponse({ description: 'Mã sai, hết hạn hoặc đã hết lượt thử' })
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<AuthResponseDto> {
+    const user = await this.passwordReset.resetPassword(dto.email, dto.code, dto.new_password);
+    return this.auth.issueToken(user);
+  }
 
   @Post('auth/register')
   @HttpCode(HttpStatus.OK)

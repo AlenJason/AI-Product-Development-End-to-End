@@ -12,7 +12,8 @@ export class AppController {
     description:
       'gemini = "configured" khi đã có GEMINI_API_KEY, "fallback" khi đang dùng dữ liệu mẫu; ' +
       'auth_mode = "mock" (đăng nhập giả lập) hoặc "google"; ' +
-      'google_login = "enabled" | "mock" (chỉ khi phát triển) | "disabled" (production chưa bật Google)',
+      'google_login = "enabled" | "mock" (chỉ khi phát triển) | "disabled" (production chưa bật Google); ' +
+      'password_reset = "enabled" | "disabled" (production chưa cấu hình gửi email)',
   })
   getHealth(): HealthStatus {
     return this.appService.getHealth();
