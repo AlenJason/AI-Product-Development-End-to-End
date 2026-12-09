@@ -76,8 +76,8 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 | Trạng thái | Task |
 |---|---:|
 | DONE | 67 |
-| PARTIAL | 1 |
-| NOT STARTED | 1 |
+| PARTIAL | 2 |
+| NOT STARTED | 0 |
 | BLOCKED | 0 |
 | BUGGY | 0 |
 | UNVERIFIED | 3 |
@@ -99,7 +99,7 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 | 6 | Frontend: nối MVP | L | 11 | 11 | 0 | 0 | 0 | 100.00% |
 | 7 | Frontend: tính năng nâng cao | M | 3 | 3 | 0 | 0 | 0 | 100.00% |
 | 8 | Tài khoản: mật khẩu, Google, quên mật khẩu & lịch sử | M | 8 | 8 | 0 | 0 | 0 | 100.00% |
-| 9 | Deploy, nghiệm thu, nộp bài | M | 6 | 1 | 1 | 1 | 3 | 16.67% |
+| 9 | Deploy, nghiệm thu, nộp bài | M | 6 | 1 | 2 | 0 | 3 | 16.67% |
 
 | Phase | Implementation plan | Điều kiện hoàn thành |
 |---|---|---|
@@ -923,10 +923,10 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 ### Task 9.6 — Slides và video demo
 
-- [ ] **Status: NOT STARTED**
+- [ ] **Status: PARTIAL**
 - **Dependency:** [9.4](#task-9-4), [9.5](#task-9-5)
 - **Phạm vi:** Slide báo cáo và video demo sản phẩm (nếu cần nộp báo cáo).
-- **Evidence:** Ngoài phạm vi source code; chưa tạo artifact slide/video trong repo.
+- **Evidence:** 10/12/2026: deck 13 slide tiếng Việt trên claude.ai (https://claude.ai/artifact/USCrn7ZVsHd1CNVzkfZRcs — riêng tư, bật Share để thầy và nhóm xem; tải .pptx/PDF từ trang deck), ảnh thật từ emulator; kịch bản quay `docs/DEMO_SCRIPT.md`; bản quay thử không tiếng 91 s trên Android emulator `docs/acceptance/2026-12-10/demo-android-emulator.mp4`. Còn: điền tên nhóm/GVHD/link vào slide, quay video có thuyết minh trên bản deploy.
 - **Source / tests:** [README.md](../README.md).
 
 ### Chỉ mục Feature Specs (Tra cứu thiết kế)
@@ -992,7 +992,7 @@ Các hạng mục đã hoàn thành đầy đủ trong dự án:
 ## 7. Remaining Work (Ngoài code cốt lõi / Tuỳ chọn triển khai)
 
 - **PARTIAL:** [9.4](#task-9-4) (phần production, chờ deploy).
-- **NOT STARTED:** [9.6](#task-9-6) (Slides & video demo nếu cần nộp).
+- **PARTIAL:** [9.6](#task-9-6) slide và kịch bản xong; còn quay video thuyết minh.
 - **UNVERIFIED (deploy public):** [9.1](#task-9-1), [9.2](#task-9-2), [9.3](#task-9-3) — việc của người deploy theo `docs/DEPLOY_CHECKLIST.md`.
 
 ## 8. Known Bugs & Technical Notes
