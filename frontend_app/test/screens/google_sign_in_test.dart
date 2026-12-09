@@ -105,6 +105,22 @@ void main() {
     expect(find.byKey(const Key('auth-email-input')), findsNothing);
   });
 
+  testWidgets('đăng nhập khi có route khác nằm trên bảng đăng nhập → không đóng nhầm route đó', (tester) async {
+    final (_, auth, _) = await pumpLogin(tester);
+    final loginContext = tester.element(find.byKey(const Key('auth-email-input')));
+    Navigator.of(loginContext).push(
+      MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Màn phía trên', key: Key('top-route')))),
+    );
+    await tester.pumpAndSettle();
+    await auth.signInWithIdToken('google-id-token');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('top-route')), findsOneWidget);
+    // Đóng route phía trên → bảng đăng nhập (đã đăng nhập xong) tự đóng nốt.
+    Navigator.of(tester.element(find.byKey(const Key('top-route')))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('auth-email-input')), findsNothing);
+  });
+
   testWidgets('đăng xuất cũng thoát phiên Google', (tester) async {
     final (_, auth, google) = await pumpLogin(tester);
     await tapGoogle(tester);

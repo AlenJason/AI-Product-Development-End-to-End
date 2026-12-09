@@ -78,6 +78,8 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
   late final AuthProvider _auth = context.read<AuthProvider>();
   late final bool _signedInAtOpen = _auth.isSignedIn;
   bool _closed = false;
+  // Đăng nhập xong trong lúc có route khác che bảng này (ví dụ bảng quên mật khẩu) → đóng khi bảng lộ ra lại.
+  bool _pendingClose = false;
 
   @override
   void initState() {
@@ -88,7 +90,13 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
   }
 
   void _closeWhenSignedIn() {
-    if (!_signedInAtOpen && _auth.isSignedIn) _close(true);
+    if (_signedInAtOpen || !_auth.isSignedIn || _closed || !mounted) return;
+    // Navigator.pop đóng route trên cùng — chỉ tự đóng khi chính bảng này đang ở trên cùng.
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      _close(true);
+    } else {
+      _pendingClose = true;
+    }
   }
 
   void _close(bool signedIn) {
@@ -140,6 +148,11 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    // ModalRoute.of đăng ký phụ thuộc: route che phía trên đóng lại → build lại → đóng nốt nếu đang chờ.
+    if (_pendingClose && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      _pendingClose = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _close(true));
+    }
     final errorMessage = _localError ?? auth.error;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
