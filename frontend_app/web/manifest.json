@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FDFBF7",
-    "theme_color": "#059669",
+    "theme_color": "#16A34A",
     "description": "Kế hoạch ăn uống món Việt và tập luyện tại nhà 3 ngày.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
