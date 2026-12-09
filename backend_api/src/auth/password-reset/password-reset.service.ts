@@ -93,19 +93,27 @@ export class PasswordResetService {
       where: { user_id: user.id, consumed_at: IsNull() },
       order: { created_at: 'DESC' },
     });
-    if (!row || row.expires_at.getTime() <= now.getTime() || row.attempts >= MAX_ATTEMPTS) {
+    if (!row || row.expires_at.getTime() <= now.getTime()) {
       throw new BadRequestException(INVALID_CODE);
     }
+    // Tính lượt thử TRƯỚC khi so mã, bằng một câu UPDATE có điều kiện: nhiều request song song không thể cùng
+    // đọc thấy "còn lượt" rồi thử quá 5 lần.
+    const claimed = await this.codes
+      .createQueryBuilder()
+      .update(PasswordResetCode)
+      .set({ attempts: () => 'attempts + 1' })
+      .where('id = :id AND attempts < :max AND consumed_at IS NULL', { id: row.id, max: MAX_ATTEMPTS })
+      .execute();
+    if (!claimed.affected) throw new BadRequestException(INVALID_CODE);
     const expected = Buffer.from(row.code_hash, 'hex');
     const actual = Buffer.from(this.hash(user.id, code), 'hex');
     if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
-      await this.codes.increment({ id: row.id }, 'attempts', 1);
       throw new BadRequestException(INVALID_CODE);
     }
-    await this.users.manager.transaction(async (tx) => {
-      await tx.update(User, { id: user.id }, { password_hash: hashPassword(newPassword) });
-      await tx.update(PasswordResetCode, { id: row.id }, { consumed_at: now });
-    });
+    // Đánh dấu đã dùng cũng có điều kiện: hai request đúng mã cùng lúc thì chỉ một request đổi được mật khẩu.
+    const consumed = await this.codes.update({ id: row.id, consumed_at: IsNull() }, { consumed_at: now });
+    if (!consumed.affected) throw new BadRequestException(INVALID_CODE);
+    await this.users.update({ id: user.id }, { password_hash: hashPassword(newPassword) });
     return user;
   }
 

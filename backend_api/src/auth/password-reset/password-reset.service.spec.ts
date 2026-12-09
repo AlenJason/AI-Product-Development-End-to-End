@@ -127,6 +127,26 @@ describe('PasswordResetService', () => {
     );
   });
 
+  it('counts attempts atomically: a burst of parallel guesses cannot exceed 5 tries', async () => {
+    await addUser('minh@vku.edu.vn');
+    const service = build();
+    await service.requestCode('minh@vku.edu.vn');
+    const guesses = [...Array.from({ length: 9 }, () => '000000'), '123456'];
+    const results = await Promise.allSettled(guesses.map((code) => service.resetPassword('minh@vku.edu.vn', code, 'newpass1')));
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(0);
+  });
+
+  it('a code can be redeemed only once even by two parallel requests', async () => {
+    await addUser('minh@vku.edu.vn');
+    const service = build();
+    await service.requestCode('minh@vku.edu.vn');
+    const results = await Promise.allSettled([
+      service.resetPassword('minh@vku.edu.vn', '123456', 'first111'),
+      service.resetPassword('minh@vku.edu.vn', '123456', 'second22'),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  });
+
   it('lets a Google-only account (no password) set its first password', async () => {
     await addUser('google@vku.edu.vn', null);
     const service = build();
