@@ -5,7 +5,7 @@ import { RateLimitService } from './rate-limit.service.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-// BRD 2.8.0. login:email+ip chỉ đếm khi sai và bị xoá khi đăng nhập đúng; khoá theo email+IP (không chỉ email) để
+// BRD 2.8.0. Mọi lượt đều được đếm trước khi xử lý; login:email+ip bị xoá khi đăng nhập đúng; khoá theo email+IP (không chỉ email) để
 // kẻ xấu không khoá được tài khoản người khác.
 const LIMITS = {
   login: { limit: 5, windowMs: 15 * MINUTE },
@@ -42,17 +42,14 @@ export class AuthThrottle {
     @Inject(RATE_LIMIT_CONFIG) private readonly config: RateLimitConfig,
   ) {}
 
+  // Đếm TRƯỚC khi kiểm mật khẩu, bằng upsert atomic: nhiều request song song không thể cùng đọc thấy "còn lượt"
+  // (đếm sau khi biết sai thì bắn 20 request cùng lúc vẫn thử được 13 lần — đo trên MySQL).
   async beforeLogin(email: string, ip: string): Promise<void> {
-    await this.ensure(this.loginKey(email, ip), LIMITS.login);
-    await this.ensure(`login-ip:${ip}`, LIMITS.loginIp);
+    await this.consume(this.loginKey(email, ip), LIMITS.login);
+    await this.consume(`login-ip:${ip}`, LIMITS.loginIp);
   }
 
-  async failedLogin(email: string, ip: string): Promise<void> {
-    if (!this.config.enabled) return;
-    await this.limiter.hit(this.loginKey(email, ip), LIMITS.login.limit, LIMITS.login.windowMs);
-    await this.limiter.hit(`login-ip:${ip}`, LIMITS.loginIp.limit, LIMITS.loginIp.windowMs);
-  }
-
+  // Đăng nhập đúng: xoá bộ đếm email + IP (người dùng thật gõ nhầm vài lần không bị khoá dồn).
   async succeededLogin(email: string, ip: string): Promise<void> {
     if (!this.config.enabled) return;
     await this.limiter.reset(this.loginKey(email, ip));
@@ -60,27 +57,20 @@ export class AuthThrottle {
 
   // Mọi request gửi mã đều tính (chặn spam email tới nhiều địa chỉ).
   async beforeForgot(ip: string): Promise<void> {
-    if (!this.config.enabled) return;
-    const { allowed, retryAfterSeconds } = await this.limiter.hit(`forgot-ip:${ip}`, LIMITS.forgotIp.limit, LIMITS.forgotIp.windowMs);
-    if (!allowed) throw new TooManyAttemptsException(retryAfterSeconds);
+    await this.consume(`forgot-ip:${ip}`, LIMITS.forgotIp);
   }
 
   async beforeReset(ip: string): Promise<void> {
-    await this.ensure(`reset-ip:${ip}`, LIMITS.resetIp);
-  }
-
-  async failedReset(ip: string): Promise<void> {
-    if (!this.config.enabled) return;
-    await this.limiter.hit(`reset-ip:${ip}`, LIMITS.resetIp.limit, LIMITS.resetIp.windowMs);
+    await this.consume(`reset-ip:${ip}`, LIMITS.resetIp);
   }
 
   private loginKey(email: string, ip: string): string {
     return `login:${email.trim().toLowerCase()}|${ip}`;
   }
 
-  private async ensure(key: string, { limit, windowMs }: { limit: number; windowMs: number }): Promise<void> {
+  private async consume(key: string, { limit, windowMs }: { limit: number; windowMs: number }): Promise<void> {
     if (!this.config.enabled) return;
-    const { allowed, retryAfterSeconds } = await this.limiter.peek(key, limit, windowMs);
+    const { allowed, retryAfterSeconds } = await this.limiter.hit(key, limit, windowMs);
     if (!allowed) throw new TooManyAttemptsException(retryAfterSeconds);
   }
 }

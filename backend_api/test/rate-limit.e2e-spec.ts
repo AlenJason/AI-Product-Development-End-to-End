@@ -8,7 +8,8 @@ class SilentMail extends MailSender {
 
 const TOO_MANY = /^Bạn thử quá nhiều lần\. Vui lòng thử lại sau \d+ phút\.$/;
 
-describe('Giới hạn đăng nhập sai và gửi mã (e2e, RATE_LIMIT_AUTH bật)', () => {
+// Mỗi lần đăng nhập chạy scrypt (tốn CPU) + MySQL: dưới tải (CI, cả bộ e2e song song) một test có lúc quá 5 s mặc định.
+describe('Giới hạn đăng nhập sai và gửi mã (e2e, RATE_LIMIT_AUTH bật)', { timeout: 30_000 }, () => {
   let testApp: TestApp;
   const http = () => request(testApp.app.getHttpServer());
   const login = (email: string, password: string, ip?: string) => {
@@ -39,6 +40,27 @@ describe('Giới hạn đăng nhập sai và gửi mã (e2e, RATE_LIMIT_AUTH b�
   });
 
   // Khoảng trắng đầu/cuối bị DTO từ chối (400) trước khi tới bộ đếm; app tự cắt khoảng trắng trước khi gửi.
+  it('bắn nhiều lần sai cùng lúc không vượt được giới hạn 5 lần', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => login('minh@vku.edu.vn', 'wrong', '203.0.113.7').then((r) => r.status)),
+    );
+    expect(results.filter((status) => status === 401).length).toBeLessThanOrEqual(5);
+    expect(results.filter((status) => status === 429).length).toBeGreaterThanOrEqual(15);
+  });
+
+  it('nhập mã đặt lại sai cùng lúc không vượt được giới hạn 20 lần', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 40 }, () =>
+        http()
+          .post('/api/v1/auth/password/reset')
+          .set('X-Forwarded-For', '203.0.113.7')
+          .send({ email: 'minh@vku.edu.vn', code: '000000', new_password: 'newpass1' })
+          .then((r) => r.status),
+      ),
+    );
+    expect(results.filter((status) => status === 400).length).toBeLessThanOrEqual(20);
+  });
+
   it('email khác hoa/thường dùng chung một bộ đếm', async () => {
     for (let i = 0; i < 5; i++) await login(i % 2 ? 'Minh@VKU.edu.vn' : 'minh@vku.edu.vn', 'wrong', '203.0.113.7').expect(401);
     await login('MINH@vku.edu.vn', 'secret123', '203.0.113.7').expect(429);

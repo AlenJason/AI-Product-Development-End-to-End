@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -11,7 +10,6 @@ import {
   Post,
   Put,
   Req,
-  UnauthorizedException,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
@@ -75,13 +73,8 @@ export class AuthController {
   async resetPassword(@Body() dto: ResetPasswordDto, @Req() req: Request): Promise<AuthResponseDto> {
     const ip = normalizeIp(req.ip);
     await this.throttle.beforeReset(ip);
-    try {
-      const user = await this.passwordReset.resetPassword(dto.email, dto.code, dto.new_password);
-      return await this.auth.issueToken(user);
-    } catch (error) {
-      if (error instanceof BadRequestException) await this.throttle.failedReset(ip);
-      throw error;
-    }
+    const user = await this.passwordReset.resetPassword(dto.email, dto.code, dto.new_password);
+    return this.auth.issueToken(user);
   }
 
   @Post('auth/register')
@@ -101,14 +94,9 @@ export class AuthController {
   async loginWithPassword(@Body() dto: LoginDto, @Req() req: Request): Promise<AuthResponseDto> {
     const ip = normalizeIp(req.ip);
     await this.throttle.beforeLogin(dto.email, ip);
-    try {
-      const result = await this.auth.login(dto);
-      await this.throttle.succeededLogin(dto.email, ip);
-      return result;
-    } catch (error) {
-      if (error instanceof UnauthorizedException) await this.throttle.failedLogin(dto.email, ip);
-      throw error;
-    }
+    const result = await this.auth.login(dto);
+    await this.throttle.succeededLogin(dto.email, ip);
+    return result;
   }
 
   @Post('auth/change-password')
