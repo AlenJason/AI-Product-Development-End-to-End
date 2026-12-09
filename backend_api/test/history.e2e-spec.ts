@@ -138,7 +138,10 @@ describe('Lưu lịch sử thất bại (e2e)', () => {
     const testApp = await createTestApp();
     try {
       const { access_token } = await loginMock(testApp, 'an@vku.edu.vn');
-      await testApp.app.get(DataSource).query('DROP TABLE plan_records');
+      // Bảng con trước: MySQL không cho xoá bảng cha còn khoá ngoại trỏ tới.
+      for (const table of ['plan_meal_items', 'plan_workout_items', 'plan_records']) {
+        await testApp.app.get(DataSource).query(`DROP TABLE ${table}`);
+      }
       const { body } = await request(testApp.app.getHttpServer())
         .post('/api/v1/generate-plan')
         .set('Authorization', `Bearer ${access_token}`)

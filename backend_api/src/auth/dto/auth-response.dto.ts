@@ -18,3 +18,8 @@ export class AuthResponseDto {
   @ApiProperty({ type: AuthUserDto })
   user: AuthUserDto;
 }
+
+export class ChangePasswordResponseDto extends AuthResponseDto {
+  @ApiProperty({ example: 'Đổi mật khẩu thành công.' })
+  message: string;
+}

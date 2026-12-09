@@ -11,6 +11,7 @@ describe('resolveAuthConfig', () => {
       jwtSecret: DEV_JWT_SECRET,
       jwtExpiresInSeconds: 7 * 86_400,
       googleClientIds: [],
+      googleLogin: 'mock',
     });
     expect(warnings).toHaveLength(1);
   });
@@ -38,18 +39,26 @@ describe('resolveAuthConfig', () => {
     ['google without client id', { AUTH_MODE: 'google', JWT_SECRET: STRONG_SECRET }, /GOOGLE_CLIENT_ID/],
     ['google without secret', { AUTH_MODE: 'google', GOOGLE_CLIENT_ID: 'id' }, /JWT_SECRET/],
     ['google with a short secret', { AUTH_MODE: 'google', GOOGLE_CLIENT_ID: 'id', JWT_SECRET: 'short' }, /32/],
-    ['mock in production', { NODE_ENV: 'production' }, /ALLOW_MOCK_AUTH/],
-    ['mock in production with a non-"true" flag', { NODE_ENV: 'production', ALLOW_MOCK_AUTH: '1' }, /ALLOW_MOCK_AUTH/],
+    ['production without JWT_SECRET', { NODE_ENV: 'production' }, /JWT_SECRET/],
+    ['production with a short JWT_SECRET', { NODE_ENV: 'production', JWT_SECRET: 'short' }, /JWT_SECRET/],
+    ['production even with the removed ALLOW_MOCK_AUTH flag', { NODE_ENV: 'production', ALLOW_MOCK_AUTH: 'true' }, /JWT_SECRET/],
     ['a zero duration', { JWT_EXPIRES_IN: '0d' }, /JWT_EXPIRES_IN/],
     ['a duration without unit', { JWT_EXPIRES_IN: '3600' }, /JWT_EXPIRES_IN/],
   ])('refuses to start with %s', (_label, env, message) => {
     expect(() => resolve(env)).toThrow(message);
   });
 
-  it('allows mock mode in production only with ALLOW_MOCK_AUTH=true', () => {
-    const { config, warnings } = resolve({ NODE_ENV: 'production', ALLOW_MOCK_AUTH: 'true' });
+  it('production + mock: starts but turns Google login off (no mock:<email> logins)', () => {
+    const { config, warnings } = resolve({ NODE_ENV: 'production', JWT_SECRET: STRONG_SECRET });
     expect(config.mode).toBe(AuthMode.MOCK);
-    expect(warnings[0]).toMatch(/mock/);
+    expect(config.googleLogin).toBe('disabled');
+    expect(config.jwtSecret).toBe(STRONG_SECRET);
+    expect(warnings[0]).toMatch(/tắt/);
+  });
+
+  it('google mode enables Google login', () => {
+    const { config } = resolve({ AUTH_MODE: 'google', GOOGLE_CLIENT_ID: 'id', JWT_SECRET: STRONG_SECRET });
+    expect(config.googleLogin).toBe('enabled');
   });
 
   it.each([

@@ -11,6 +11,7 @@ import 'providers/grocery_provider.dart';
 import 'providers/plan_provider.dart';
 import 'providers/onboarding_provider.dart';
 import 'services/api_client.dart';
+import 'services/google_auth.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/routes.dart';
 import 'routes.dart';
@@ -124,7 +125,7 @@ class _SmartFitBootstrapState extends State<SmartFitBootstrap> {
       _plans = PlanProvider(api: _api!, prefs: prefs, now: widget.now);
       await _plans!.finishRestore();
       if (!mounted) return;
-      _auth = AuthProvider(api: _api!, prefs: prefs);
+      _auth = AuthProvider(api: _api!, prefs: prefs, google: PluginGoogleAuth());
       _grocery = GroceryProvider(prefs: prefs, plans: _plans!);
     } catch (_) {
       _grocery?.dispose();

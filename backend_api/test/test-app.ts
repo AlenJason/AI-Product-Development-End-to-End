@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../src/app.setup.js';
+import { createTempDatabase, mysqlTarget } from './mysql-test-db.js';
 
 export interface TestApp {
   app: INestApplication;
@@ -18,14 +19,29 @@ export async function createTestApp(
     builder,
   ) => builder,
 ): Promise<TestApp> {
+  // TEST_MYSQL_URL (CI job mysql): mỗi app chạy trên một database MySQL tạm riêng, xoá khi đóng.
+  const mysqlDb = process.env.TEST_MYSQL_URL ? await createTempDatabase('smartfit_e2e') : null;
+  const target = mysqlDb ? mysqlTarget() : null;
   const pinned: Record<string, string> = {
-    DB_TYPE: 'sqlite',
+    DB_TYPE: mysqlDb ? 'mysql' : 'sqlite',
     DATABASE_PATH: ':memory:',
+    DB_HOST: target?.host ?? '',
+    DB_PORT: target ? String(target.port) : '',
+    DB_USERNAME: target?.username ?? '',
+    DB_PASSWORD: target?.password ?? '',
+    DB_DATABASE: mysqlDb?.name ?? '',
+    DB_SSL: '',
+    DATABASE_RUN_MIGRATIONS: '',
     AUTH_MODE: 'mock',
     GOOGLE_CLIENT_ID: '',
     JWT_SECRET: '',
     JWT_EXPIRES_IN: '',
-    ALLOW_MOCK_AUTH: '',
+    NODE_ENV: 'test',
+    MAIL_MODE: 'log',
+    RATE_LIMIT_AUTH: 'off',
+    TRUST_PROXY_HOPS: '',
+    BREVO_API_KEY: '',
+    MAIL_FROM: '',
     GEMINI_API_KEY: '',
     PLAN_AI_PROVIDER: 'gemini',
     GROQ_API_KEY: '',
@@ -55,15 +71,20 @@ export async function createTestApp(
     const app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);
     await app.init();
+    // Listen sẵn trên cổng ngẫu nhiên: nếu không, supertest tự listen/close server theo từng request,
+    // và request song song bị cắt giữa chừng (ECONNRESET trên Node 26) khi request kia đóng server.
+    await app.listen(0, '127.0.0.1');
     return {
       app,
       close: async () => {
         await app.close();
         restore();
+        await mysqlDb?.drop();
       },
     };
   } catch (error) {
     restore();
+    await mysqlDb?.drop();
     throw error;
   }
 }

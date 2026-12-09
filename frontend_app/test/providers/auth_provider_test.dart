@@ -25,7 +25,7 @@ void main() {
 
   test('đăng nhập → token gắn vào mọi request sau, lưu lại cho lần mở app sau', () async {
     final (auth, backend, prefs) = await create();
-    await auth.signIn('mock:lan@example.com');
+    await auth.signInWithIdToken('mock:lan@example.com');
 
     expect(auth.isSignedIn, isTrue);
     expect(auth.user!.email, (login['user'] as Map)['email']);
@@ -57,7 +57,7 @@ void main() {
   test('đăng nhập hỏng (id_token sai) khi đang đăng nhập → vẫn giữ phiên cũ', () async {
     final (auth, backend, _) = await create(saved);
     backend.failWith = 401;
-    await expectLater(auth.signIn('mock:'), throwsA(isA<UnauthorizedException>()));
+    await expectLater(auth.signInWithIdToken('mock:'), throwsA(isA<UnauthorizedException>()));
     expect(auth.isSignedIn, isTrue);
   });
 
@@ -80,5 +80,19 @@ void main() {
     expect(half.isSignedIn, isFalse);
     expect(halfBackend.api.accessToken, isNull);
     expect(halfPrefs.getKeys(), isEmpty);
+  });
+
+  test('đổi mật khẩu: lưu token mới máy chủ trả về và dùng nó cho request sau (token cũ đã bị thu hồi)', () async {
+    final (auth, backend, prefs) = await create(saved);
+    backend.responses['/api/v1/auth/change-password'] = {
+      ...login,
+      'access_token': 'token-moi-sau-doi-mat-khau',
+      'message': 'Đổi mật khẩu thành công.',
+    };
+    expect(await auth.changePassword(currentPassword: 'oldpass1', newPassword: 'newpass1'), isTrue);
+    expect(prefs.getString(AuthProvider.tokenKey), 'token-moi-sau-doi-mat-khau');
+    await backend.api.history();
+    expect(backend.requests.last.headers['Authorization'], 'Bearer token-moi-sau-doi-mat-khau');
+    expect(auth.isSignedIn, isTrue);
   });
 }

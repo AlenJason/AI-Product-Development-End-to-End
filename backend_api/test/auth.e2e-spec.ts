@@ -94,7 +94,9 @@ describe('Đăng nhập & tài khoản (e2e, AUTH_MODE=mock, DB trong RAM)', () 
       .post('/api/v1/auth/change-password')
       .set('Authorization', `Bearer ${logged.body.access_token}`)
       .send({ current_password: 'wrong', new_password: 'newpassword99' })
-      .expect(401);
+      // 400, không phải 401: app coi mọi 401 kèm token là hết phiên và đăng xuất người dùng.
+      .expect(400)
+      .expect((res) => expect(res.body.message).toBe('Mật khẩu hiện tại không đúng.'));
 
     await http()
       .post('/api/v1/auth/change-password')
@@ -155,15 +157,36 @@ describe('Đăng nhập & tài khoản (e2e, AUTH_MODE=mock, DB trong RAM)', () 
 });
 
 describe('Cấu hình đăng nhập lúc khởi động (e2e)', () => {
-  it('refuses to start with AUTH_MODE=mock in production', async () => {
-    await expect(createTestApp({ NODE_ENV: 'production' })).rejects.toThrow(/ALLOW_MOCK_AUTH/);
+  it('refuses to start in production without JWT_SECRET', async () => {
+    await expect(createTestApp({ NODE_ENV: 'production' })).rejects.toThrow(/JWT_SECRET/);
   });
 
-  it('starts in production with mock auth only when ALLOW_MOCK_AUTH=true', async () => {
-    const testApp = await createTestApp({ NODE_ENV: 'production', ALLOW_MOCK_AUTH: 'true' });
+  it('production + mock: auth/google is 404 and mock:<email> cannot take over an account', async () => {
+    const testApp = await createTestApp({ NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(32) });
     try {
-      const { body } = await request(testApp.app.getHttpServer()).get('/health').expect(200);
-      expect(body.auth_mode).toBe('mock');
+      const server = testApp.app.getHttpServer();
+      await request(server)
+        .post('/api/v1/auth/register')
+        .send({ email: 'victim@vku.edu.vn', name: 'Victim', password: 'secret123' })
+        .expect(200);
+      const res = await request(server)
+        .post('/api/v1/auth/google')
+        .send({ id_token: 'mock:victim@vku.edu.vn' })
+        .expect(404);
+      expect(res.body.access_token).toBeUndefined();
+      const health = await request(server).get('/health').expect(200);
+      expect(health.body.google_login).toBe('disabled');
+    } finally {
+      await testApp.close();
+    }
+  });
+
+  it('dev mock mode still accepts mock:<email> and reports google_login=mock', async () => {
+    const testApp = await createTestApp();
+    try {
+      await loginMock(testApp, 'dev@vku.edu.vn');
+      const health = await request(testApp.app.getHttpServer()).get('/health').expect(200);
+      expect(health.body.google_login).toBe('mock');
     } finally {
       await testApp.close();
     }

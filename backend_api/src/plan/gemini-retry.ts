@@ -1,5 +1,5 @@
 import type { Logger } from '@nestjs/common';
-import { type GeminiBudget, GeminiTimeoutError } from './gemini.service.js';
+import { type AiBudget, AiTimeoutError } from './ai-budget.js';
 import { GroqRequestError } from './groq-plan.service.js';
 
 export const MAX_GEMINI_ATTEMPTS = 2;
@@ -18,7 +18,7 @@ export interface ParseResult<T> {
 export async function generateWithRetry<T>(
   logger: Pick<Logger, 'warn' | 'error'>,
   task: string,
-  budget: GeminiBudget,
+  budget: AiBudget,
   call: (timeoutMs: number) => Promise<unknown>,
   parse: (raw: unknown) => ParseResult<T>,
   provider: 'groq' | 'gemini' = 'gemini',
@@ -87,7 +87,7 @@ export async function generateWithRetry<T>(
         ['TimeoutError', 'AbortError'].includes(error.name)
       )
         break;
-      if (error instanceof GeminiTimeoutError) break;
+      if (error instanceof AiTimeoutError) break;
     }
   }
   if (provider === 'groq')

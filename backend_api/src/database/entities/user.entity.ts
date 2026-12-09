@@ -19,6 +19,14 @@ export class User {
   @Column({ type: 'text', nullable: true })
   profile_json: string | null;
 
+  // Tăng mỗi lần đổi / đặt lại mật khẩu; JWT mang `ver` — khác số này thì phiên cũ bị từ chối.
+  @Column({ type: 'integer', default: 0 })
+  token_version: number;
+
+  // Lần gần nhất cấp mã quên mật khẩu — chốt thời gian chờ 60 giây bằng UPDATE có điều kiện (atomic).
+  @Column({ type: 'datetime', nullable: true })
+  password_reset_requested_at: Date | null;
+
   // Các trường thể chất hiển thị rõ ràng khi xem bảng (không cần bóc tách JSON)
   @Column({ type: 'integer', nullable: true })
   age: number | null;

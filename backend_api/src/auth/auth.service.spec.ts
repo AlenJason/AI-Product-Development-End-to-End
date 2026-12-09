@@ -40,11 +40,13 @@ describe('AuthService', () => {
       expect(await users.count()).toBe(1);
     });
 
-    it('puts only the user id in the token', async () => {
+    // Không email, không dữ liệu sức khoẻ: chỉ id và số phiên bản phiên (token_version, BRD 2.8.0).
+    it('puts only the user id and the session version in the token', async () => {
       const { access_token, user } = await service.loginWithGoogle('mock:an@vku.edu.vn');
       const payload = jwt.decode<Record<string, unknown>>(access_token);
-      expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'sub']);
+      expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'sub', 'ver']);
       expect(payload.sub).toBe(user.id);
+      expect(payload.ver).toBe(0);
     });
 
     it('survives two first logins racing on the same account', async () => {

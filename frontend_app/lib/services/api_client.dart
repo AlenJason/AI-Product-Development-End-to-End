@@ -94,17 +94,39 @@ class ApiClient {
     authorize: false,
   );
 
-  Future<void> changePassword({
+  // Máy chủ đăng xuất mọi phiên cũ và trả token mới cho máy đang đổi.
+  Future<AuthResult> changePassword({
     required String currentPassword,
     required String newPassword,
   }) => _send(
     'POST',
     '/api/v1/auth/change-password',
-    (_) {},
+    AuthResult.fromJson,
     body: {
       'current_password': currentPassword,
       'new_password': newPassword,
     },
+  );
+
+  // Luôn trả cùng một câu dù email có tài khoản hay không; kết quả là số giây phải chờ trước khi gửi lại.
+  Future<int> forgotPassword(String email) => _send(
+    'POST',
+    '/api/v1/auth/password/forgot',
+    (json) => readInt(json, 'resend_after_seconds'),
+    body: {'email': email},
+    authorize: false,
+  );
+
+  Future<AuthResult> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => _send(
+    'POST',
+    '/api/v1/auth/password/reset',
+    AuthResult.fromJson,
+    body: {'email': email, 'code': code, 'new_password': newPassword},
+    authorize: false,
   );
 
   Future<void> deleteAccount() => _send('DELETE', '/api/v1/me', (_) {});
@@ -174,14 +196,20 @@ class ApiClient {
   ApiException _errorFor(int status, Object? message, {required bool sentToken}) {
     switch (status) {
       case 400:
-        return ValidationException(switch (message) {
-          List<Object?> list => list.whereType<String>().toList(growable: false),
-          String text => [text],
-          _ => const [],
-        });
+        // Một câu = câu tiếng Việt máy chủ viết cho người dùng; danh sách = lỗi class-validator (tiếng Anh) → câu chung.
+        return switch (message) {
+          String text => ValidationException([text], text),
+          List<Object?> list => ValidationException(list.whereType<String>().toList(growable: false)),
+          _ => const ValidationException([]),
+        };
       case 401:
-        if (sentToken) onUnauthorized?.call();
-        return const UnauthorizedException();
+        if (sentToken) {
+          onUnauthorized?.call();
+          return const UnauthorizedException();
+        }
+        return message is String ? UnauthorizedException(message) : const UnauthorizedException();
+      case 429:
+        return message is String ? TooManyRequestsException(message) : const TooManyRequestsException();
       case 404:
         return const NotFoundException();
       case 409:

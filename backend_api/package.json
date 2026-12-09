@@ -23,7 +23,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "fixtures:update": "UPDATE_FIXTURES=1 vitest run --config ./vitest.config.e2e.ts test/contract-fixtures.e2e-spec.ts",
     "test:smoke": "node scripts/smoke-test.mjs",
-    "measure:gemini": "node --env-file=.env scripts/measure-gemini.mjs"
+    "db:migrate": "node scripts/db-migrate.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.24.0",

@@ -3,11 +3,16 @@ export enum AuthMode {
   GOOGLE = 'google',
 }
 
+// enabled = Google thật; mock = nhận "mock:<email>" (chỉ khi phát triển); disabled = production chưa bật Google,
+// POST /api/v1/auth/google trả 404 — production không bao giờ nhận đăng nhập giả.
+export type GoogleLogin = 'enabled' | 'mock' | 'disabled';
+
 export interface AuthConfig {
   mode: AuthMode;
   jwtSecret: string;
   jwtExpiresInSeconds: number;
   googleClientIds: string[];
+  googleLogin: GoogleLogin;
 }
 
 export const AUTH_CONFIG = Symbol('AUTH_CONFIG');
@@ -45,6 +50,13 @@ export function resolveAuthConfig(env: (key: string) => string | undefined): {
     .map((id) => id.trim())
     .filter(Boolean);
   let jwtSecret = read('JWT_SECRET');
+  const production = read('NODE_ENV') === 'production';
+  if (production && (!jwtSecret || jwtSecret.length < MIN_JWT_SECRET_LENGTH)) {
+    throw new Error(
+      `NODE_ENV=production cần JWT_SECRET dài ít nhất ${MIN_JWT_SECRET_LENGTH} ký tự — xem docs/SETUP_CREDENTIALS.md mục 2.`,
+    );
+  }
+  let googleLogin: GoogleLogin;
 
   if (mode === AuthMode.GOOGLE) {
     if (googleClientIds.length === 0) {
@@ -55,20 +67,21 @@ export function resolveAuthConfig(env: (key: string) => string | undefined): {
         `AUTH_MODE=google cần JWT_SECRET dài ít nhất ${MIN_JWT_SECRET_LENGTH} ký tự — xem docs/SETUP_CREDENTIALS.md mục 2.`,
       );
     }
+    googleLogin = 'enabled';
+  } else if (production) {
+    // Ai gửi "mock:<email>" cũng đăng nhập được thành người đó → production tắt hẳn đường này.
+    warnings.push('AUTH_MODE=mock trên production: đăng nhập Google tắt, chỉ dùng email + mật khẩu.');
+    googleLogin = 'disabled';
   } else {
-    if (read('NODE_ENV') === 'production' && read('ALLOW_MOCK_AUTH') !== 'true') {
-      throw new Error(
-        'Không khởi động với AUTH_MODE=mock khi NODE_ENV=production: ai gửi "mock:<email>" cũng đăng nhập được thành người đó. ' +
-          'Dùng AUTH_MODE=google, hoặc đặt ALLOW_MOCK_AUTH=true nếu cố ý chạy demo bằng đăng nhập giả lập.',
-      );
-    }
     warnings.push(
-      'AUTH_MODE=mock: đăng nhập giả lập — ai gửi "mock:<email>" cũng đăng nhập được thành email đó. Chỉ dùng khi phát triển hoặc demo.',
+      'AUTH_MODE=mock: đăng nhập giả lập — ai gửi "mock:<email>" cũng đăng nhập được thành email đó. Chỉ dùng khi phát triển.',
     );
-    jwtSecret ??= DEV_JWT_SECRET;
+    googleLogin = 'mock';
   }
 
-  return { config: { mode, jwtSecret, jwtExpiresInSeconds, googleClientIds }, warnings };
+  // Chỉ mock ngoài production mới có thể tới đây mà chưa có JWT_SECRET (google và production đã kiểm ở trên).
+  jwtSecret ??= DEV_JWT_SECRET;
+  return { config: { mode, jwtSecret, jwtExpiresInSeconds, googleClientIds, googleLogin }, warnings };
 }
 
 function isAuthMode(value: string): value is AuthMode {

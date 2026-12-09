@@ -25,7 +25,9 @@ describe('extract helper filesystem security (isolated temporary directory)', ()
     });
   };
   beforeEach(() => {
-    sandbox = mkdtempSync(join(tmpdir(), 'smartfit-extract-'));
+    // realpath: trên macOS tmpdir() là /var/… — symlink tới /private/var — mà extract.cjs cố ý từ chối đường dẫn
+    // chứa symlink; Linux (CI) không có symlink này.
+    sandbox = mkdtempSync(join(realpathSync(tmpdir()), 'smartfit-extract-'));
     out = join(sandbox, 'output');
     input = join(sandbox, 'input.md');
     mkdirSync(out);

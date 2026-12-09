@@ -1,12 +1,15 @@
 # BUSINESS REQUIREMENTS DOCUMENT (BRD)
 
 > Quyết định triển khai được người dùng duyệt ngày 26/10/2026: chuyển AI runtime sang **Groq**, model mặc định `openai/gpt-oss-120b`, cho tạo kế hoạch/đổi món/đổi bài/cân đối bữa ăn và chu kỳ mới sau feedback. Giữ nguyên yêu cầu nghiệp vụ, an toàn, validation, privacy và fallback. `source` bổ sung giá trị `groq`; các mô tả Gemini trong phiên bản 2.6.0 bên dưới là baseline lịch sử hoặc provider tương thích. Bằng chứng và giới hạn triển khai ở [hướng dẫn Groq](backend_api/GROQ_TRIAL.md) và [roadmap](docs/PLAN.md).
+> **Bản 2.8.0 (10/12/2026):** giới hạn đăng nhập sai và gửi mã (429), đổi/đặt lại mật khẩu đăng xuất mọi phiên khác (NFR-5, mục 6.3); backend MySQL dùng migration thay `synchronize`.
+
+> **Bản 2.7.0 (09/12/2026):** tài khoản gồm **email + mật khẩu** (đã có trên `main` từ tháng 11), **Google Sign-In thật** và **quên mật khẩu bằng mã OTP qua email** (FR-6, mục 6.3, NFR-5). Production không bao giờ nhận đăng nhập giả lập `mock:<email>`. Các câu "chỉ đăng nhập bằng Google / không lưu mật khẩu" ở bản cũ được thay bằng mục FR-6 và NFR-5 dưới đây.
 ## Dự án: SmartFit AI – Adaptive Meal & Workout Planner
 **Tên sản phẩm:** Trợ lý AI Gợi ý & Điều chỉnh Thực đơn, Lịch tập Thông minh  
 **Môn học:** AI Product Development End-to-End (Đồ án Kỹ sư / Cử nhân Năm 4)  
 **Đơn vị thực hiện:** Trường Đại học Công nghệ Thông tin và Truyền thông Việt - Hàn (VKU)  
-**Phiên bản:** 2.6.0 (Dành cho Sinh viên thực hành: Flutter & NestJS)  
-**Ngày cập nhật:** 27/09/2026  
+**Phiên bản:** 2.8.0 (Dành cho Sinh viên thực hành: Flutter & NestJS)  
+**Ngày cập nhật:** 10/12/2026  
 **Trạng thái:** Đã phê duyệt (Approved)  
 
 ---
@@ -165,11 +168,12 @@ sequenceDiagram
 
 > Yêu cầu phát sinh: cho phép người dùng xem lại các kế hoạch đã tạo trước đó, kể cả khi đổi thiết bị — điều mà lưu trữ cục bộ (`shared_preferences`) không đáp ứng được. Kéo theo việc dự án cần thêm database phía backend (xem mục 4).
 
-#### FR-6: Đăng nhập bằng Google (Google Sign-In)
-* **FR-6.1:** Màn hình chào mở app có nút "Đăng nhập với Google"; dùng package `google_sign_in` phía Flutter.
-* **FR-6.2:** Backend nhận ID Token từ Flutter, verify với Google, tự tạo tài khoản mới nếu `google_sub` chưa tồn tại (không cần màn hình đăng ký riêng).
+#### FR-6: Tài khoản — email + mật khẩu, Google Sign-In, quên mật khẩu *(cập nhật bản 2.7.0)*
+* **FR-6.1:** Bảng đăng nhập có: đăng ký / đăng nhập bằng email + mật khẩu (tối thiểu 6 ký tự, lưu dạng băm scrypt), đổi mật khẩu khi đã đăng nhập, và nút "Đăng nhập với Google" (package `google_sign_in`, Android và web). Nút Google chỉ hiện khi bản build có Google Client ID và máy chủ đã bật Google (`/health` → `google_login: "enabled"`).
+* **FR-6.2:** Backend nhận ID Token từ Flutter, verify với Google (bắt buộc email đã xác minh), tìm tài khoản theo email hoặc tự tạo mới. Tài khoản Google và tài khoản mật khẩu cùng email là **một** tài khoản.
 * **FR-6.3:** Backend phát hành JWT riêng của app sau khi xác thực thành công; Flutter lưu JWT này (không lưu ID Token Google) để gọi các API cần đăng nhập ở các lần sau.
 * **FR-6.4** *(bổ sung bản 2.4.0)*: Người dùng tự xoá được tài khoản của mình: backend xoá tài khoản cùng toàn bộ lịch sử kế hoạch (`DELETE /api/v1/me`). Đây là quyền yêu cầu xoá dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP.
+* **FR-6.5** *(bổ sung bản 2.7.0)*: **Quên mật khẩu.** Link "Quên mật khẩu?" → nhập email → máy chủ gửi mã 6 chữ số qua email → nhập mã + mật khẩu mới → đăng nhập luôn. Mã hết hạn sau 10 phút, sai 5 lần thì huỷ, gửi lại sau ít nhất 60 giây, tối đa 5 mã/giờ cho một tài khoản; mã mới làm mã cũ hết hiệu lực. Máy chủ trả cùng một câu dù email có tài khoản hay không (không lộ ai đã đăng ký). Tài khoản chỉ có Google dùng chức năng này để đặt mật khẩu lần đầu. Máy chủ chưa cấu hình gửi email → chức năng tắt, app ẩn link.
 
 #### FR-7: Lịch sử kế hoạch (Plan History)
 * **FR-7.1:** Mỗi lần `/api/v1/generate-plan` thành công **và** request có kèm JWT hợp lệ, Backend lưu lại plan đó vào bảng lịch sử, gắn với `user_id`. Khi đã đăng nhập, đổi món, đổi bài tập và feedback cũng cập nhật plan đã lưu; plan mới tạo từ feedback ngày 3 được lưu thành một mục mới. *(bổ sung bản 2.5.0)*
@@ -379,6 +383,16 @@ Response (200):
 
 **`DELETE /api/v1/me`** *(bổ sung bản 2.4.0, FR-6.4)* — cần đăng nhập. Xoá tài khoản và toàn bộ lịch sử; trả 204, không có nội dung. Token cũ không dùng được nữa.
 
+**`POST /api/v1/auth/password/forgot`** *(bổ sung bản 2.7.0, FR-6.5)* — không cần đăng nhập. Request `{ "email": "minh@vku.edu.vn" }`. Response luôn 200 `{ "message": "Nếu email đã đăng ký, mã xác nhận đã được gửi.", "resend_after_seconds": 60 }`; email sai định dạng → 400; máy chủ chưa cấu hình gửi email → 503 `Chức năng quên mật khẩu tạm chưa khả dụng.` Email được gửi ở chế độ nền nên thời gian phản hồi như nhau dù email có tài khoản hay không; gửi lỗi thì mã bị huỷ, người dùng bấm gửi lại sau 60 giây.
+
+**`POST /api/v1/auth/password/reset`** *(bổ sung bản 2.7.0, FR-6.5)* — không cần đăng nhập. Request `{ "email", "code": "123456", "new_password" }` (mã đúng 6 chữ số, mật khẩu như khi đăng ký). Đúng → 200 cùng dạng response đăng nhập `{ access_token, user }`. Mã sai, hết hạn hoặc hết lượt → 400 `Mã xác nhận không đúng hoặc đã hết hạn.`
+
+**`POST /api/v1/auth/change-password`** *(cập nhật bản 2.8.0)* — cần đăng nhập. Request `{ current_password, new_password }`. Response 200 `{ message, access_token, user }` (token mới; mọi token cũ hết hiệu lực). Mật khẩu hiện tại sai → **400** `Mật khẩu hiện tại không đúng.` (trước đây 401).
+
+**429 (bản 2.8.0)** — `auth/login`, `auth/password/forgot`, `auth/password/reset` trả 429 `{ statusCode: 429, message }` + header `Retry-After` khi vượt giới hạn ở NFR-5.
+
+**`POST /api/v1/auth/google`** *(cập nhật bản 2.7.0)* — máy chủ production chưa bật Google (`AUTH_MODE=mock`) → 404; `GET /health` báo `google_login` (`enabled` / `mock` / `disabled`) và `password_reset` (`enabled` / `disabled`).
+
 **Lưu lịch sử khi tạo plan (FR-7.1):** `POST /api/v1/generate-plan` không có header `Authorization` → chạy như khách, không lưu. Có header với token hợp lệ → lưu plan; nếu lưu lỗi, vẫn trả plan và thêm một câu vào `warnings`. Có header nhưng token sai hoặc hết hạn → 401, để app biết cần đăng nhập lại thay vì âm thầm không lưu.
 
 ### 6.4. Đổi món, đổi bài tập, feedback (bổ sung bản 2.3.0, triển khai ở giai đoạn 4 của `docs/PLAN.md`)
@@ -431,11 +445,14 @@ Giá trị cho feedback:
    * Không đạt thì gọi lại Gemini (tối đa 1 lần), sau đó dùng thực đơn mẫu, thay vì hiển thị số liệu sai cho người dùng.
 5. **Bảo mật xác thực (Auth Security — bổ sung bản 2.2.0):**
    * `JWT_SECRET` dùng để ký JWT phải lưu trong `.env`, không hardcode, tương tự `GEMINI_API_KEY` (mục 4).
-   * JWT có thời hạn hết hạn hợp lý (ví dụ 7 ngày) để hạn chế rủi ro nếu token bị lộ; hết hạn thì Flutter yêu cầu đăng nhập lại qua Google.
+   * JWT có thời hạn hết hạn hợp lý (ví dụ 7 ngày) để hạn chế rủi ro nếu token bị lộ; hết hạn thì Flutter yêu cầu đăng nhập lại.
    * File `database.sqlite` (chứa email/tên người dùng thật khi demo) phải nằm trong `.gitignore`, không commit lên Git.
-   * Không tự lưu hoặc xử lý mật khẩu người dùng dưới bất kỳ hình thức nào — toàn bộ xác thực uỷ quyền cho Google.
+   * Mật khẩu chỉ lưu dạng băm (scrypt, có salt), không bao giờ lưu hay ghi log mật khẩu gốc. *(bản 2.7.0 — thay quy định "chỉ uỷ quyền cho Google" của bản 2.2.0)*
+   * Mã OTP quên mật khẩu chỉ lưu dạng HMAC-SHA256, không ghi log email hay mã trên production. *(bản 2.7.0)*
+   * Giới hạn số lần thử *(bản 2.8.0)*: đăng nhập sai 5 lần/15 phút cho mỗi cặp email + IP hoặc 30 lần/15 phút cho mỗi IP; gửi mã quên mật khẩu 10 lần/giờ và nhập mã sai 20 lần/giờ cho mỗi IP → 429 `Bạn thử quá nhiều lần. Vui lòng thử lại sau <n> phút.` kèm `Retry-After`. Đăng nhập đúng xoá bộ đếm email + IP. Bộ đếm không lưu email/IP gốc.
+   * Thu hồi phiên *(bản 2.8.0)*: đổi hoặc đặt lại mật khẩu làm mọi JWT đã cấp trước đó hết hiệu lực (401); thiết bị đang đổi mật khẩu nhận JWT mới.
    * JWT chỉ chứa id người dùng, không chứa email hay dữ liệu sức khoẻ. Chế độ `AUTH_MODE=google` bắt buộc có `GOOGLE_CLIENT_ID` và `JWT_SECRET` dài ít nhất 32 ký tự; thiếu thì backend không khởi động. *(bổ sung bản 2.4.0)*
-   * Đăng nhập giả lập (`AUTH_MODE=mock`) cho phép bất kỳ ai đăng nhập thành người khác, nên chỉ dùng khi phát triển hoặc demo: backend **không khởi động** khi `NODE_ENV=production` mà vẫn để `AUTH_MODE=mock`, trừ khi đặt `ALLOW_MOCK_AUTH=true` có chủ đích cho buổi demo không có dữ liệu thật. *(bổ sung bản 2.4.0)*
+   * Đăng nhập giả lập (`AUTH_MODE=mock`, `id_token = "mock:<email>"`) cho phép bất kỳ ai đăng nhập thành người khác, nên **chỉ dùng khi phát triển**. Với `NODE_ENV=production`, máy chủ không bao giờ nhận đăng nhập giả lập (`/auth/google` trả 404 khi chưa bật Google) và bắt buộc `JWT_SECRET` ≥ 32 ký tự. *(bản 2.7.0 — bỏ cờ `ALLOW_MOCK_AUTH` của bản 2.4.0, vì bản deploy đặt cờ này đã cho phép chiếm tài khoản)*
 6. **SQLite nằm ở backend, không nằm trên thiết bị (bổ sung bản 2.2.0):**
    * `database.sqlite` là file trên **máy chạy `backend_api/`**, không phải lưu trên điện thoại. Mọi thiết bị (điện thoại A, điện thoại B...) gọi API tới **cùng một backend** nên đều đọc/ghi chung một file này — đây là lý do lịch sử kế hoạch (FR-7) xem được xuyên thiết bị khi đăng nhập cùng tài khoản Google, khác hẳn với `shared_preferences` (luôn lưu cục bộ trên từng máy).
    * Trong lúc code/test, backend chạy tạm trên localhost (`npm run start:dev`) là đủ. Muốn demo/nộp bài với nhiều thiết bị thật hoạt động ổn định lâu dài (không phụ thuộc laptop của nhóm có đang bật hay không), cần **deploy `backend_api/` lên một nơi chạy liên tục**.

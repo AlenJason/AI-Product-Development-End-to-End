@@ -193,4 +193,50 @@ void main() {
       await expectLater(api.generatePlan(profile), throwsA(isA<ApiTimeoutException>()));
     });
   });
+
+  group('câu lỗi của máy chủ cho đăng nhập / quên mật khẩu', () {
+    test('429 → TooManyRequestsException với đúng câu máy chủ', () async {
+      final api = Recorder().client((_) => jsonResponse(loadFixture('error_429'), 429));
+      await expectLater(
+        api.login(email: 'minh@vku.edu.vn', password: 'x'),
+        throwsA(isA<TooManyRequestsException>().having((e) => e.message, 'message', loadFixture('error_429')['message'])),
+      );
+    });
+
+    test('401 khi chưa gửi token (sai mật khẩu) → hiện câu máy chủ, không báo hết phiên', () async {
+      var expired = 0;
+      final api = Recorder().client(
+        (_) => jsonResponse({'statusCode': 401, 'message': 'Email hoặc mật khẩu không đúng.'}, 401),
+      )..onUnauthorized = () => expired++;
+      await expectLater(
+        api.login(email: 'minh@vku.edu.vn', password: 'sai'),
+        throwsA(isA<UnauthorizedException>().having((e) => e.message, 'message', 'Email hoặc mật khẩu không đúng.')),
+      );
+      expect(expired, 0);
+    });
+
+    test('400 với một câu (mã OTP sai) → hiện đúng câu đó', () async {
+      final api = Recorder().client(
+        (_) => jsonResponse({'statusCode': 400, 'message': 'Mã xác nhận không đúng hoặc đã hết hạn.'}, 400),
+      );
+      await expectLater(
+        api.resetPassword(email: 'minh@vku.edu.vn', code: '000000', newPassword: 'newpass1'),
+        throwsA(isA<ValidationException>().having((e) => e.message, 'message', 'Mã xác nhận không đúng hoặc đã hết hạn.')),
+      );
+    });
+
+    test('400 danh sách lỗi class-validator (tiếng Anh) → vẫn câu chung tiếng Việt', () async {
+      final api = Recorder().client((_) => jsonResponse(loadFixture('error_400'), 400));
+      await expectLater(
+        api.generatePlan(profile),
+        throwsA(isA<ValidationException>().having((e) => e.message, 'message', contains('chưa hợp lệ'))),
+      );
+    });
+
+    test('đổi mật khẩu trả token mới', () async {
+      final api = Recorder().client((_) => jsonResponse({...loadFixture('auth_login'), 'message': 'Đổi mật khẩu thành công.'}, 200));
+      final result = await api.changePassword(currentPassword: 'oldpass1', newPassword: 'newpass1');
+      expect(result.accessToken, loadFixture('auth_login')['access_token']);
+    });
+  });
 }

@@ -57,6 +57,26 @@ describe('Đổi món (e2e, chế độ giả lập)', () => {
     return req.send(payload);
   };
 
+  // BRD v2.6.0 (PLAN 6.9): hồ sơ không an toàn bị chặn ở MỌI endpoint nhận hồ sơ, không chỉ generate-plan.
+  describe('hồ sơ không an toàn bị từ chối ở đổi món, đổi bài, feedback', () => {
+    const unsafe: [string, object, RegExp][] = [
+      ['dưới 18 tuổi', { age: 17 }, /age/],
+      ['giảm mỡ khi thiếu cân', { goal: 'cut', height_cm: 160, weight_kg: 42 }, /thiếu cân/],
+      ['giảm mỡ khi mang thai', { goal: 'cut', pregnant_or_breastfeeding: true }, /mang thai/],
+    ];
+    const endpoints: [string, object][] = [
+      ['/api/v1/meals/swap', { meal_id: 'm1_1' }],
+      ['/api/v1/exercises/swap', { exercise_id: 'e1_1' }],
+      ['/api/v1/feedback', { day_number: 1, intensity: 'moderate', body_states: ['normal'], eating: 'on_plan' }],
+    ];
+    for (const [url, extra] of endpoints) {
+      it.each(unsafe)(`${url}: %s → 400 kèm lý do`, async (_label, change, message) => {
+        const res = await post(url, { profile: { ...PROFILE, ...change }, plan: samplePlan, ...extra }).expect(400);
+        expect(JSON.stringify(res.body.message)).toMatch(message);
+      });
+    }
+  });
+
   describe('POST /api/v1/exercises/swap', () => {
     const payload = (
       plan = samplePlan,
@@ -664,7 +684,8 @@ describe('Đổi món (e2e, chế độ giả lập)', () => {
       const userPlan = (
         await post('/api/v1/generate-plan', PROFILE, token).expect(200)
       ).body;
-      await db.query('DROP TABLE plan_records');
+      // Bảng con trước: MySQL không cho xoá bảng cha còn khoá ngoại trỏ tới.
+      for (const table of ['plan_meal_items', 'plan_workout_items', 'plan_records']) await db.query(`DROP TABLE ${table}`);
       fake.reply({
         kind: 'json',
         body: {

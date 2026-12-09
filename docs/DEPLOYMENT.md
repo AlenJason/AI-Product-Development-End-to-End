@@ -74,8 +74,14 @@ flowchart LR
    | `DB_DATABASE` | `test` |
    | `DB_SSL` | `true` |
    | `GROQ_API_KEY` | `<your_groq_api_key>` (Nếu không có key, hệ thống tự động chạy fallback thực đơn mẫu) |
-   | `JWT_SECRET` | `smartfit_secure_jwt_secret_vku_2026` |
+   | `JWT_SECRET` | Chuỗi ngẫu nhiên ≥ 32 ký tự, **không** dùng chuỗi mẫu trong repo (`openssl rand -base64 48`; `render.yaml` đã `generateValue: true`). Thiếu/ngắn → backend không khởi động |
    | `CORS_ORIGINS` | Domain Vercel của bạn (ví dụ: `https://smartfit-ai.vercel.app`) |
+   | `AUTH_MODE` | `google` khi đã có Google Client ID (bật nút Google); để trống = chỉ email + mật khẩu |
+   | `GOOGLE_CLIENT_ID` | Web Client ID (bắt buộc khi `AUTH_MODE=google`) |
+   | `MAIL_MODE` / `BREVO_API_KEY` / `MAIL_FROM` | `brevo` + khoá + email người gửi để bật "Quên mật khẩu" (thiếu → chức năng tắt) |
+   | ~~`ALLOW_MOCK_AUTH`~~ | **Xoá** — biến này đã bị bỏ (lỗ hổng chiếm tài khoản bằng `mock:<email>`) |
+
+   Danh sách việc cần làm khi deploy bản có Google + quên mật khẩu: [DEPLOY_CHECKLIST.md](DEPLOY_CHECKLIST.md).
 6. Bấm **Deploy Web Service** và đợi khoảng 2 phút. Sau khi hoàn tất, Render sẽ cấp URL:
    `https://smartfit-api.onrender.com`
 

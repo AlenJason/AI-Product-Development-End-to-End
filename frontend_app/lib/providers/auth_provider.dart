@@ -10,14 +10,25 @@ import '../models/api/meal_plan.dart';
 import '../models/api/profile.dart';
 import '../services/api_client.dart';
 import '../services/api_exception.dart';
+import '../services/google_auth.dart';
 
 // Đăng nhập (BRD FR-6, 6.3). Không đăng nhập vẫn dùng đủ tính năng như khách; đăng nhập để lưu lịch sử plan trên DB localhost.
 // JWT (7 ngày) lưu trong shared_preferences như BRD mục 4 — trên web là localStorage.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({required this._api, required this._prefs}) {
+  AuthProvider({required this._api, required this._prefs, GoogleAuth? google}) : _google = google {
     _restore();
     // Token hết hạn hoặc tài khoản đã xoá → server trả 401 → về chế độ khách và nhắc đăng nhập lại.
     _api.onUnauthorized = () => unawaited(signOut(expired: true));
+    // Web: người dùng bấm nút do Google vẽ, ID token tới qua stream.
+    if (google?.support == GoogleAuthSupport.button) {
+      _webTokens = google!.webTokens.listen(
+        (token) => unawaited(signInWithIdToken(token).catchError((Object _) {})),
+        onError: (Object error) {
+          _error = error is GoogleAuthException ? error.message : 'Đăng nhập Google không thành công. Vui lòng thử lại.';
+          notifyListeners();
+        },
+      );
+    }
   }
 
   static const tokenKey = 'smartfit.access_token';
@@ -25,8 +36,11 @@ class AuthProvider extends ChangeNotifier {
 
   final ApiClient _api;
   final SharedPreferences _prefs;
+  final GoogleAuth? _google;
+  StreamSubscription<String>? _webTokens;
 
   AuthUser? _user;
+  HealthStatus? _server;
   bool _busy = false;
   String? _error;
   bool _sessionExpired = false;
@@ -36,6 +50,24 @@ class AuthProvider extends ChangeNotifier {
   bool get busy => _busy;
   String? get error => _error;
   bool get sessionExpired => _sessionExpired;
+  // Chưa đọc được /health (mất mạng) → vẫn hiện link; máy chủ tắt thì báo lỗi khi gửi.
+  bool get passwordResetAvailable => _server?.passwordReset != 'disabled';
+  GoogleAuthSupport get googleSupport => _google?.support ?? GoogleAuthSupport.unsupported;
+  GoogleAuth? get google => _google;
+  // Nút Google chỉ hiện khi bản build có Client ID và máy chủ xác minh token Google thật.
+  bool get googleLoginAvailable =>
+      _server?.googleLogin == 'enabled' &&
+      (googleSupport == GoogleAuthSupport.interactive || googleSupport == GoogleAuthSupport.button);
+
+  // Đọc /health để biết máy chủ bật những cách đăng nhập nào — gọi khi mở bảng đăng nhập, không gọi lúc khởi động
+  // (app mở được khi không có mạng, N04). Đã đọc được rồi thì thôi; lỗi mạng → giữ mặc định.
+  Future<void> loadServerFeatures() async {
+    if (_server != null) return;
+    try {
+      _server = await _api.health();
+      notifyListeners();
+    } catch (_) {}
+  }
 
   void clearError() {
     if (_error == null) return;
@@ -49,9 +81,31 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // `idToken`: giữ tương thích với test cũ.
-  Future<void> signIn(String idToken) async {
+  // Đổi ID token (Google, hoặc "mock:<email>" khi máy chủ phát triển chạy AUTH_MODE=mock) lấy JWT của SmartFit.
+  Future<void> signInWithIdToken(String idToken) async {
     await _runAuth(() => _api.loginWithGoogle(idToken));
+  }
+
+  // Android/macOS: mở hộp chọn tài khoản Google. Người dùng huỷ → false, không báo lỗi.
+  Future<bool> signInWithGoogle() async {
+    final google = _google;
+    if (google == null || googleSupport != GoogleAuthSupport.interactive) return false;
+    _error = null;
+    String? token;
+    try {
+      token = await google.signIn();
+    } on GoogleAuthException catch (error) {
+      _error = error.message;
+      notifyListeners();
+      return false;
+    }
+    if (token == null) return false;
+    try {
+      await signInWithIdToken(token);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<bool> register({
@@ -137,9 +191,12 @@ class AuthProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await _api.changePassword(
-        currentPassword: currentPassword,
-        newPassword: newPassword,
+      // Máy chủ đã đăng xuất mọi phiên cũ (kể cả token đang dùng) → lưu token mới để máy này vẫn đăng nhập.
+      await _saveSession(
+        await _api.changePassword(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        ),
       );
       return true;
     } catch (error) {
@@ -150,6 +207,50 @@ class AuthProvider extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+    }
+  }
+
+  // Gửi mã OTP quên mật khẩu. Trả số giây phải chờ trước khi gửi lại; null khi lỗi (`error` đã đặt).
+  Future<int?> requestPasswordReset(String email) async {
+    final trimmedEmail = email.trim();
+    if (trimmedEmail.isEmpty || !trimmedEmail.contains('@') || !trimmedEmail.contains('.')) {
+      _error = 'Vui lòng nhập email hợp lệ.';
+      notifyListeners();
+      return null;
+    }
+    _busy = true;
+    _error = null;
+    notifyListeners();
+    try {
+      return await _api.forgotPassword(trimmedEmail);
+    } catch (error) {
+      _error = error is ApiException ? error.message : 'Không thể gửi mã lúc này. Vui lòng thử lại.';
+      return null;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  // Đặt mật khẩu mới bằng mã OTP; thành công thì đăng nhập luôn.
+  Future<bool> resetPassword({required String email, required String code, required String newPassword}) async {
+    if (!RegExp(r'^\d{6}$').hasMatch(code.trim())) {
+      _error = 'Mã xác nhận gồm 6 chữ số.';
+      notifyListeners();
+      return false;
+    }
+    if (newPassword.length < 6) {
+      _error = 'Mật khẩu mới tối thiểu 6 ký tự.';
+      notifyListeners();
+      return false;
+    }
+    try {
+      await _runAuth(
+        () => _api.resetPassword(email: email.trim(), code: code.trim(), newPassword: newPassword),
+      );
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -173,17 +274,20 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> _saveSession(AuthResult result) async {
+    _api.accessToken = result.accessToken;
+    _user = result.user;
+    _sessionExpired = false;
+    await _prefs.setString(tokenKey, result.accessToken);
+    await _prefs.setString(userKey, jsonEncode(result.user.toJson()));
+  }
+
   Future<void> _runAuth(Future<AuthResult> Function() action) async {
     _busy = true;
     _error = null;
     notifyListeners();
     try {
-      final result = await action();
-      _api.accessToken = result.accessToken;
-      _user = result.user;
-      _sessionExpired = false;
-      await _prefs.setString(tokenKey, result.accessToken);
-      await _prefs.setString(userKey, jsonEncode(result.user.toJson()));
+      await _saveSession(await action());
     } catch (error) {
       _error = error is ApiException
           ? error.message
@@ -203,6 +307,13 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     await _prefs.remove(tokenKey);
     await _prefs.remove(userKey);
+    await _google?.signOut();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_webTokens?.cancel());
+    super.dispose();
   }
 
   // Xoá tài khoản và toàn bộ lịch sử trên server (FR-6). Plan đang mở trên máy giữ nguyên, dùng tiếp như khách.

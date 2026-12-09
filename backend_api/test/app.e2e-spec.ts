@@ -14,6 +14,6 @@ describe('AppController (e2e)', () => {
 
   it('/health (GET)', async () => {
     const res = await request(testApp.app.getHttpServer()).get('/health').expect(200);
-    expect(res.body).toEqual({ status: 'ok', gemini: 'fallback', auth_mode: 'mock' });
+    expect(res.body).toEqual({ status: 'ok', gemini: 'fallback', auth_mode: 'mock', google_login: 'mock', password_reset: 'enabled' });
   });
 });

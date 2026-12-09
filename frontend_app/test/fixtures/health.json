@@ -1,5 +1,7 @@
 {
   "status": "ok",
   "gemini": "fallback",
-  "auth_mode": "mock"
+  "auth_mode": "mock",
+  "google_login": "mock",
+  "password_reset": "enabled"
 }

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
 import '../providers/auth_provider.dart';
+import 'forgot_password_sheet.dart';
+import 'google_sign_in_section.dart';
 import 'ui_kit.dart';
 
 /// Mở bảng Đăng nhập / Đăng ký bằng email và mật khẩu.
@@ -63,11 +67,42 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
 
   @override
   void dispose() {
+    _auth.removeListener(_closeWhenSignedIn);
     _name.dispose();
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
     super.dispose();
+  }
+
+  late final AuthProvider _auth = context.read<AuthProvider>();
+  late final bool _signedInAtOpen = _auth.isSignedIn;
+  bool _closed = false;
+  // Đăng nhập xong trong lúc có route khác che bảng này (ví dụ bảng quên mật khẩu) → đóng khi bảng lộ ra lại.
+  bool _pendingClose = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_auth.loadServerFeatures());
+    // Đăng nhập Google trên web không đi qua nút của bảng này (token tới qua stream) → đóng bảng khi đã đăng nhập.
+    _auth.addListener(_closeWhenSignedIn);
+  }
+
+  void _closeWhenSignedIn() {
+    if (_signedInAtOpen || !_auth.isSignedIn || _closed || !mounted) return;
+    // Navigator.pop đóng route trên cùng — chỉ tự đóng khi chính bảng này đang ở trên cùng.
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      _close(true);
+    } else {
+      _pendingClose = true;
+    }
+  }
+
+  void _close(bool signedIn) {
+    if (_closed || !mounted) return;
+    _closed = true;
+    Navigator.pop(context, signedIn);
   }
 
   void _switchMode(bool register) {
@@ -101,13 +136,23 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
         password: _password.text,
       );
     }
-    if (!mounted) return;
-    if (ok) Navigator.pop(context, true);
+    if (ok) _close(true);
+  }
+
+  // Đặt lại xong là đã đăng nhập → đóng luôn bảng đăng nhập.
+  Future<void> _forgotPassword() async {
+    final ok = await showForgotPasswordSheet(context, initialEmail: _email.text);
+    if (ok) _close(true);
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    // ModalRoute.of đăng ký phụ thuộc: route che phía trên đóng lại → build lại → đóng nốt nếu đang chờ.
+    if (_pendingClose && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      _pendingClose = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _close(true));
+    }
     final errorMessage = _localError ?? auth.error;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
@@ -172,6 +217,7 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
               style: AppTextStyles.bodySmall,
             ),
             const SizedBox(height: 14),
+            const GoogleSignInSection(),
             if (_isRegister) ...[
               TextField(
                 key: const Key('auth-name-input'),
@@ -231,6 +277,15 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
                 ),
               ),
             ),
+            if (!_isRegister && auth.passwordResetAvailable)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: const Key('auth-forgot-link'),
+                  onPressed: auth.busy ? null : _forgotPassword,
+                  child: const Text('Quên mật khẩu?'),
+                ),
+              ),
             if (_isRegister) ...[
               const SizedBox(height: 12),
               TextField(
@@ -274,7 +329,7 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
             ),
             const SizedBox(height: 6),
             TextButton(
-              onPressed: auth.busy ? null : () => Navigator.pop(context, false),
+              onPressed: auth.busy ? null : () => _close(false),
               child: const Text('Bỏ qua, dùng chế độ khách'),
             ),
           ],
