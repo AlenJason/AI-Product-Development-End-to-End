@@ -25,7 +25,7 @@ export async function createTestApp(
     GOOGLE_CLIENT_ID: '',
     JWT_SECRET: '',
     JWT_EXPIRES_IN: '',
-    ALLOW_MOCK_AUTH: '',
+    NODE_ENV: 'test',
     GEMINI_API_KEY: '',
     PLAN_AI_PROVIDER: 'gemini',
     GROQ_API_KEY: '',

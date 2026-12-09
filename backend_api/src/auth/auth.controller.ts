@@ -1,13 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, NotFoundException, Post, Put, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiNoContentResponse,
   ApiOkResponse,
+  ApiNotFoundResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { User } from '../database/entities/user.entity.js';
+import { AUTH_CONFIG, type AuthConfig } from './auth-config.js';
 import { AuthService } from './auth.service.js';
 import { AuthResponseDto } from './dto/auth-response.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
@@ -19,7 +21,10 @@ import { CurrentUser, JwtAuthGuard } from './jwt-auth.guard.js';
 @ApiTags('auth')
 @Controller('api/v1')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+  ) {}
 
   @Post('auth/register')
   @HttpCode(HttpStatus.OK)
@@ -56,7 +61,11 @@ export class AuthController {
   @ApiOperation({ summary: 'Đổi Google ID Token lấy JWT của SmartFit (BRD FR-6)' })
   @ApiOkResponse({ type: AuthResponseDto })
   @ApiUnauthorizedResponse({ description: 'ID Token không xác minh được' })
+  @ApiNotFoundResponse({ description: 'Production chưa bật đăng nhập Google (AUTH_MODE=mock)' })
   login(@Body() dto: GoogleLoginDto): Promise<AuthResponseDto> {
+    if (this.config.googleLogin === 'disabled') {
+      throw new NotFoundException('Đăng nhập Google chưa được bật trên máy chủ này.');
+    }
     return this.auth.loginWithGoogle(dto.id_token);
   }
 
