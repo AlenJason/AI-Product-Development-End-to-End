@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { GroqDebugFile } from './groq-debug.js';
 import type { CreatePlanDto } from './dto/create-plan.dto.js';
 import type { DailyTargetDto } from './dto/meal-plan-response.dto.js';
-import { buildPlanPrompt } from './gemini.service.js';
+import { buildPlanPrompt } from './plan-prompt.js';
 import {
   planRepairInstructions,
   type PlanValidationIssue,

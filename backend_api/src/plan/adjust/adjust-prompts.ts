@@ -15,7 +15,7 @@ import {
   PROMPT_ROLE,
   userDataBlock,
   WORKOUT_LANGUAGE_RULE,
-} from '../gemini.service.js';
+} from '../plan-prompt.js';
 import type { CalorieRange } from '../plan-validation.js';
 import { aiExerciseInstructions } from '../ai-exercise.js';
 import { profileAssessmentExample } from '../profile-exercise.js';

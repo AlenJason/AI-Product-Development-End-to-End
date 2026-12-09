@@ -90,14 +90,7 @@ Script in ra prompt, JSON Gemini trả về, và kết quả kiểm tra khoảng
 
 ### 1.6. Đo lại khi đổi model hoặc mức suy nghĩ
 
-```bash
-cd backend_api
-npm run build
-npm run measure:gemini                                              # mặc định: gemini-3.5-flash × default/low/off
-MEASURE_MODELS=gemini-3.8-flash MEASURE_THINKING=off npm run measure:gemini   # chọn model/mức khác
-```
-
-Script dùng đúng prompt và bước kiểm của backend, in thời gian và kết quả từng lần gọi. Mỗi cấu hình tốn 4 lần gọi — để ý hạn mức 20 lần/ngày.
+Script `npm run measure:gemini` đã bị bỏ (10/12/2026) vì Groq là provider mặc định. Muốn thử prompt với AI thật, dùng `cd ai_workspace && npm run experiment` (gọi Groq qua đúng prompt và bước kiểm của backend).
 
 ### 1.7. Quay lại chế độ giả lập
 
