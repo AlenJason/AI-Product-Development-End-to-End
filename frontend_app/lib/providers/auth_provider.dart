@@ -27,6 +27,7 @@ class AuthProvider extends ChangeNotifier {
   final SharedPreferences _prefs;
 
   AuthUser? _user;
+  HealthStatus? _server;
   bool _busy = false;
   String? _error;
   bool _sessionExpired = false;
@@ -36,6 +37,18 @@ class AuthProvider extends ChangeNotifier {
   bool get busy => _busy;
   String? get error => _error;
   bool get sessionExpired => _sessionExpired;
+  // Chưa đọc được /health (mất mạng) → vẫn hiện link; máy chủ tắt thì báo lỗi khi gửi.
+  bool get passwordResetAvailable => _server?.passwordReset != 'disabled';
+
+  // Đọc /health để biết máy chủ bật những cách đăng nhập nào — gọi khi mở bảng đăng nhập, không gọi lúc khởi động
+  // (app mở được khi không có mạng, N04). Đã đọc được rồi thì thôi; lỗi mạng → giữ mặc định.
+  Future<void> loadServerFeatures() async {
+    if (_server != null) return;
+    try {
+      _server = await _api.health();
+      notifyListeners();
+    } catch (_) {}
+  }
 
   void clearError() {
     if (_error == null) return;
@@ -150,6 +163,50 @@ class AuthProvider extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+    }
+  }
+
+  // Gửi mã OTP quên mật khẩu. Trả số giây phải chờ trước khi gửi lại; null khi lỗi (`error` đã đặt).
+  Future<int?> requestPasswordReset(String email) async {
+    final trimmedEmail = email.trim();
+    if (trimmedEmail.isEmpty || !trimmedEmail.contains('@') || !trimmedEmail.contains('.')) {
+      _error = 'Vui lòng nhập email hợp lệ.';
+      notifyListeners();
+      return null;
+    }
+    _busy = true;
+    _error = null;
+    notifyListeners();
+    try {
+      return await _api.forgotPassword(trimmedEmail);
+    } catch (error) {
+      _error = error is ApiException ? error.message : 'Không thể gửi mã lúc này. Vui lòng thử lại.';
+      return null;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  // Đặt mật khẩu mới bằng mã OTP; thành công thì đăng nhập luôn.
+  Future<bool> resetPassword({required String email, required String code, required String newPassword}) async {
+    if (!RegExp(r'^\d{6}$').hasMatch(code.trim())) {
+      _error = 'Mã xác nhận gồm 6 chữ số.';
+      notifyListeners();
+      return false;
+    }
+    if (newPassword.length < 6) {
+      _error = 'Mật khẩu mới tối thiểu 6 ký tự.';
+      notifyListeners();
+      return false;
+    }
+    try {
+      await _runAuth(
+        () => _api.resetPassword(email: email.trim(), code: code.trim(), newPassword: newPassword),
+      );
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

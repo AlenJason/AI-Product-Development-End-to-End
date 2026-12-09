@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
 import '../providers/auth_provider.dart';
+import 'forgot_password_sheet.dart';
 import 'ui_kit.dart';
 
 /// Mở bảng Đăng nhập / Đăng ký bằng email và mật khẩu.
@@ -70,6 +73,12 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    unawaited(context.read<AuthProvider>().loadServerFeatures());
+  }
+
   void _switchMode(bool register) {
     if (_isRegister == register) return;
     context.read<AuthProvider>().clearError();
@@ -103,6 +112,12 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
     }
     if (!mounted) return;
     if (ok) Navigator.pop(context, true);
+  }
+
+  // Đặt lại xong là đã đăng nhập → đóng luôn bảng đăng nhập.
+  Future<void> _forgotPassword() async {
+    final ok = await showForgotPasswordSheet(context, initialEmail: _email.text);
+    if (ok && mounted) Navigator.pop(context, true);
   }
 
   @override
@@ -231,6 +246,15 @@ class _PasswordAuthSheetState extends State<PasswordAuthSheet> {
                 ),
               ),
             ),
+            if (!_isRegister && auth.passwordResetAvailable)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: const Key('auth-forgot-link'),
+                  onPressed: auth.busy ? null : _forgotPassword,
+                  child: const Text('Quên mật khẩu?'),
+                ),
+              ),
             if (_isRegister) ...[
               const SizedBox(height: 12),
               TextField(

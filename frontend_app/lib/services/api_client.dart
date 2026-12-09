@@ -107,6 +107,27 @@ class ApiClient {
     },
   );
 
+  // Luôn trả cùng một câu dù email có tài khoản hay không; kết quả là số giây phải chờ trước khi gửi lại.
+  Future<int> forgotPassword(String email) => _send(
+    'POST',
+    '/api/v1/auth/password/forgot',
+    (json) => readInt(json, 'resend_after_seconds'),
+    body: {'email': email},
+    authorize: false,
+  );
+
+  Future<AuthResult> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => _send(
+    'POST',
+    '/api/v1/auth/password/reset',
+    AuthResult.fromJson,
+    body: {'email': email, 'code': code, 'new_password': newPassword},
+    authorize: false,
+  );
+
   Future<void> deleteAccount() => _send('DELETE', '/api/v1/me', (_) {});
 
   Future<Profile?> getProfile() => _send(

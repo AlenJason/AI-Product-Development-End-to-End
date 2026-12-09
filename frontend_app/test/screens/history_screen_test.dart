@@ -57,7 +57,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.isSignedIn, isTrue);
-    expect(backend.paths, ['/api/v1/auth/login', '/api/v1/plans/history']);
+    // Mở bảng đăng nhập đọc /health để biết máy chủ bật cách đăng nhập nào.
+    expect(backend.paths, ['/health', '/api/v1/auth/login', '/api/v1/plans/history']);
     expect(find.text('1624 kcal/ngày'), findsOneWidget);
   });
 

@@ -52,8 +52,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.isSignedIn, isTrue);
-    expect(backend.paths.first, '/api/v1/auth/login');
-    final sent = jsonDecode(backend.requests.first.body) as Map;
+    // Mở bảng đăng nhập đọc /health để biết máy chủ bật cách đăng nhập nào.
+    expect(backend.paths.take(2), ['/health', '/api/v1/auth/login']);
+    final sent = jsonDecode(backend.requests[1].body) as Map;
     expect(sent, {'email': 'minh@vku.edu.vn', 'password': 'secret123'});
     expect(prefs.getString(AuthProvider.tokenKey), isNotNull);
     expect(find.byType(BasicInfoScreen), findsOneWidget);
@@ -79,15 +80,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mật khẩu xác nhận không khớp.'), findsOneWidget);
-    expect(backend.requests, isEmpty);
+    expect(backend.paths, ['/health']);
 
     await tester.enterText(find.byKey(const Key('auth-confirm-password-input')), 'secret123');
     await tester.tap(find.byKey(const Key('auth-submit-button')));
     await tester.pumpAndSettle();
 
     expect(auth.isSignedIn, isTrue);
-    expect(backend.paths.first, '/api/v1/auth/register');
-    final sent = jsonDecode(backend.requests.first.body) as Map;
+    expect(backend.paths.take(2), ['/health', '/api/v1/auth/register']);
+    final sent = jsonDecode(backend.requests[1].body) as Map;
     expect(sent, {
       'email': 'minh@vku.edu.vn',
       'name': 'Công Minh',

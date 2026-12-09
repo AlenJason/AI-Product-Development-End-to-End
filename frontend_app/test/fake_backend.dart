@@ -25,6 +25,8 @@ class FakeBackend {
     '/api/v1/auth/google': 'auth_login',
     '/api/v1/auth/register': 'auth_login',
     '/api/v1/auth/login': 'auth_login',
+    '/api/v1/auth/password/forgot': 'password_forgot',
+    '/api/v1/auth/password/reset': 'auth_login',
     '/api/v1/plans/history': 'history',
   };
 

@@ -100,6 +100,8 @@ class HealthStatus {
     required this.authMode,
     this.aiProvider,
     this.aiStatus,
+    this.googleLogin,
+    this.passwordReset,
   });
 
   final String status;
@@ -109,6 +111,10 @@ class HealthStatus {
   final String authMode;
   final String? aiProvider;
   final String? aiStatus;
+  // "enabled" | "mock" (chỉ khi phát triển) | "disabled" — nút Google chỉ hiện khi "enabled".
+  final String? googleLogin;
+  // "enabled" | "disabled" — máy chủ đã cấu hình gửi email mã quên mật khẩu hay chưa.
+  final String? passwordReset;
 
   factory HealthStatus.fromJson(Json json) => HealthStatus(
     status: readString(json, 'status'),
@@ -118,6 +124,8 @@ class HealthStatus {
         ? null
         : readString(json, 'ai_provider'),
     aiStatus: json['ai_status'] == null ? null : readString(json, 'ai_status'),
+    googleLogin: json['google_login'] == null ? null : readString(json, 'google_login'),
+    passwordReset: json['password_reset'] == null ? null : readString(json, 'password_reset'),
   );
 
   Json toJson() => {
@@ -126,6 +134,8 @@ class HealthStatus {
     'auth_mode': authMode,
     if (aiProvider != null) 'ai_provider': aiProvider,
     if (aiStatus != null) 'ai_status': aiStatus,
+    if (googleLogin != null) 'google_login': googleLogin,
+    if (passwordReset != null) 'password_reset': passwordReset,
   };
 }
 
