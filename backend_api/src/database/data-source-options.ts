@@ -43,6 +43,9 @@ export function resolveDataSourceOptions(config: ConfigService): DataSourceOptio
   const dbType = config.get<string>('DB_TYPE')?.trim().toLowerCase();
   if (dbType === 'mysql') {
     const useSsl = config.get<string>('DB_SSL')?.trim().toLowerCase() === 'true';
+    // Mặc định không kiểm chứng chỉ để giữ hành vi bản deploy hiện tại; bật DB_SSL_REJECT_UNAUTHORIZED=true để chống
+    // nghe lén giữa backend và TiDB (docs/DEPLOY_CHECKLIST.md).
+    const verifyCert = config.get<string>('DB_SSL_REJECT_UNAUTHORIZED')?.trim().toLowerCase() === 'true';
     return {
       type: 'mysql',
       host: config.get<string>('DB_HOST')?.trim() || 'localhost',
@@ -54,7 +57,7 @@ export function resolveDataSourceOptions(config: ConfigService): DataSourceOptio
       synchronize: true,
       bigNumberStrings: false,
       charset: 'utf8mb4',
-      ssl: useSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: false } : undefined,
+      ssl: useSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: verifyCert } : undefined,
     };
   }
   return dataSourceOptions(
