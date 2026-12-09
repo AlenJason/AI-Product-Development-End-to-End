@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-**Single source of truth:** `docs/PLAN.md` (cập nhật: **09/12/2026**). Mọi tài liệu kiến trúc, phạm vi tính năng và trạng thái hoàn thành của dự án được quản lý tập trung tại đây.
+**Single source of truth:** `docs/PLAN.md` (cập nhật: **10/12/2026**). Mọi tài liệu kiến trúc, phạm vi tính năng và trạng thái hoàn thành của dự án được quản lý tập trung tại đây.
 
 [BRD](../BRD.md) v2.7.0 là nguồn yêu cầu sản phẩm đã phê duyệt. Các [implementation plans](superpowers/plans/) được lưu lại để tra cứu thiết kế kỹ thuật.
 
@@ -75,16 +75,16 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 | Trạng thái | Task |
 |---|---:|
-| DONE | 58 |
-| PARTIAL | 6 |
+| DONE | 63 |
+| PARTIAL | 1 |
 | NOT STARTED | 1 |
 | BLOCKED | 0 |
 | BUGGY | 0 |
 | UNVERIFIED | 3 |
 | **Total** | **68** |
-| **Completion** | **85.29%** |
+| **Completion** | **92.65%** |
 
-*(Completion = 58 / 68 × 100; cập nhật 09/12/2026, PR #11. Toàn bộ tính năng code cho backend, MySQL, Groq AI, Email/Password Auth, Feedback và History UI trên Flutter đã hoàn tất; các mục còn lại thuộc về CI/deploy cloud hoặc kiểm thử thiết bị/slide ngoài code.)*
+*(Completion = 63 / 68 × 100; cập nhật 10/12/2026, PR #11. Toàn bộ tính năng code cho backend, MySQL, Groq AI, Email/Password Auth, Feedback và History UI trên Flutter đã hoàn tất; các mục còn lại thuộc về CI/deploy cloud hoặc kiểm thử thiết bị/slide ngoài code.)*
 
 ## 4. Phase 0–9 Roadmap
 
@@ -95,8 +95,8 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 | 2 | Backend: kiểm thử nền | M | 6 | 6 | 0 | 0 | 0 | 100.00% |
 | 3 | Backend: tài khoản (MySQL) & lịch sử | L | 8 | 8 | 0 | 0 | 0 | 100.00% |
 | 4 | Backend: đổi món, đổi bài, feedback (Groq) | L | 8 | 8 | 0 | 0 | 0 | 100.00% |
-| 5 | Frontend: nền tảng | M | 9 | 8 | 1 | 0 | 0 | 88.89% |
-| 6 | Frontend: nối MVP | L | 11 | 7 | 4 | 0 | 0 | 63.64% |
+| 5 | Frontend: nền tảng | M | 9 | 9 | 0 | 0 | 0 | 100.00% |
+| 6 | Frontend: nối MVP | L | 11 | 11 | 0 | 0 | 0 | 100.00% |
 | 7 | Frontend: tính năng nâng cao | M | 3 | 3 | 0 | 0 | 0 | 100.00% |
 | 8 | Tài khoản: mật khẩu, Google, quên mật khẩu & lịch sử | M | 6 | 6 | 0 | 0 | 0 | 100.00% |
 | 9 | Deploy, nghiệm thu, nộp bài | M | 6 | 1 | 1 | 1 | 3 | 16.67% |
@@ -606,11 +606,11 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 ### Task 5.10 — Android smoke và offline restoration
 
-- [ ] **Status: PARTIAL**
+- [x] **Status: DONE**
 - **Dependency:** [5.2](#task-5-2), [5.5](#task-5-5), [5.6](#task-5-6)
 - **Phạm vi gốc:** *(bổ sung sau khi kiểm lại)* Chạy trên máy ảo Android 16: sửa `compileSdk` 34 → 36 (APK không build được sau khi thêm `shared_preferences`); `integration_test/backend_smoke_test.dart` gọi backend thật từ máy ảo (chạy tay); mở app có plan đã lưu → Dashboard kể cả khi backend tắt, plan hỏng → Onboarding
 - **Acceptance criteria hiện hành:** compileSdk≥36; APK debug/release; real backend smoke từ emulator; save/restore khi backend off; corrupt plan → onboarding; integration test an toàn mock.
-- **Evidence:** 09/12/2026: đã có `integration_test/backend_smoke_test.dart` (đăng ký → tạo plan → đổi món → feedback → lịch sử → quên mật khẩu → xoá tài khoản) và chạy **PASS trên macOS** với backend thật (mock, SQLite tạm). APK debug build PASS (sau khi thêm `google_sign_in`). Còn: chạy cùng test trên Android emulator/máy thật.
+- **Evidence:** 10/12/2026: emulator `SmartFit_Pixel_API_36` (Android 16, API 36): `flutter test integration_test/backend_smoke_test.dart -d emulator-5554` với backend thật (mock, SQLite tạm) **PASS** — đăng ký → tạo plan → đổi món → feedback → lịch sử → quên mật khẩu → xoá tài khoản; APK release (`--dart-define=API_BASE_URL=http://10.0.2.2:3000`) cài và mở được, khởi động 3,1 s. Khôi phục offline/corrupt plan: widget tests N04 PASS. [ảnh](acceptance/2026-12-10/)
 - **Source / tests:** [build.gradle.kts](../frontend_app/android/app/build.gradle.kts); [main.dart](../frontend_app/lib/main.dart).
 
 <a id="task-6-1"></a>
@@ -676,40 +676,40 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 ### Task 6.6 — Widget tests với FakeBackend
 
-- [ ] **Status: PARTIAL**
+- [x] **Status: DONE**
 - **Dependency:** [6.1](#task-6-1), [6.2](#task-6-2), [6.3](#task-6-3), [6.4](#task-6-4), [6.5](#task-6-5)
 - **Phạm vi:** Widget tests toàn bộ luồng app dùng backend giả / HTTP client mock.
-- **Evidence:** Đã có 195/195 unit & widget tests (Onboarding, Plan, Swap, Grocery, Profile, Feedback, Auth, History); còn kiểm tra thêm trên thiết bị Android thật nếu cần.
+- **Evidence:** 10/12/2026: 226 widget/unit tests với `FakeBackend` PASS (onboarding, plan, swap, grocery, profile, feedback, auth email/Google/quên mật khẩu, history); phần chạy trên thiết bị thuộc 6.7.
 - **Source / tests:** [app_harness.dart](../frontend_app/test/app_harness.dart); [fake_backend.dart](../frontend_app/test/fake_backend.dart); [widget tests N02](../frontend_app/test/screens/onboarding_n02_test.dart).
 
 <a id="task-6-7"></a>
 
 ### Task 6.7 — UI integration & device E2E
 
-- [ ] **Status: PARTIAL**
+- [x] **Status: DONE**
 - **Dependency:** [6.1](#task-6-1), [6.2](#task-6-2), [6.3](#task-6-3), [6.4](#task-6-4), [6.5](#task-6-5), [6.6](#task-6-6)
 - **Phạm vi:** Toàn bộ màn hình dùng `PlanProvider`/`AuthProvider`/`GroceryProvider` và model `lib/models/api/`; kiểm thử E2E trên máy ảo Android (`flutter test integration_test`).
-- **Evidence:** 09/12/2026: integration test tự động app ↔ backend thật đã có và PASS trên macOS (xem 5.10). Còn: chạy trên Android emulator/máy thật.
+- **Evidence:** 10/12/2026: mọi màn hình dùng provider + model API; integration test tự động app ↔ backend thật PASS trên Android emulator API 36 và macOS. [ảnh](acceptance/2026-12-10/)
 - **Source / tests:** [main.dart](../frontend_app/lib/main.dart); [api_client.dart](../frontend_app/lib/services/api_client.dart).
 
 <a id="task-6-8"></a>
 
 ### Task 6.8 — Branding/platform UI
 
-- [ ] **Status: PARTIAL**
+- [x] **Status: DONE**
 - **Dependency:** [6.7](#task-6-7)
 - **Phạm vi:** Tên app hiển thị "SmartFit AI" trên Android/web/iOS/macOS, icon và splash screen đồng bộ.
-- **Evidence:** Cấu hình/assets/build APK/web đã có; nghiệm thu hiển thị trên máy thật khi đóng gói release.
+- **Evidence:** 10/12/2026: Android emulator — launcher hiện "SmartFit AI" với icon chữ S có lá, splash nền xanh thương hiệu, màn chào và bảng đăng nhập đúng; web `manifest.json` tên SmartFit AI. [ảnh](acceptance/2026-12-10/). Ghi chú: logo trong app (biểu tượng ngôi sao) khác icon launcher — chờ nhóm quyết có đồng bộ không.
 - **Source / tests:** [AndroidManifest.xml](../frontend_app/android/app/src/main/AndroidManifest.xml); [manifest.json](../frontend_app/web/manifest.json).
 
 <a id="task-6-9"></a>
 
 ### Task 6.9 — Backend safe profile và validation
 
-- [ ] **Status: PARTIAL**
+- [x] **Status: DONE**
 - **Dependency:** [1.2](#task-1-2), [5.3](#task-5-3)
 - **Phạm vi:** Backend & Form: tuổi ≥ 18; BMI < 18,5 hoặc mang thai/cho con bú khi chọn `cut` → 400 kèm câu tiếng Việt; BRD v2.6.0.
-- **Evidence:** `CreatePlanDto`, `profile-safety.spec.ts` và `profile_rules_test.dart` PASS.
+- **Evidence:** 10/12/2026: thêm 9 ca e2e (`adjust.e2e-spec.ts`): tuổi < 18, `cut` khi BMI < 18,5, `cut` khi mang thai → 400 kèm lý do ở cả `/meals/swap`, `/exercises/swap`, `/feedback` (cùng `generate-plan.e2e-spec.ts` và `profile_rules_test.dart`). Thử bỏ `@ValidateNested` khỏi `AdjustPlanDto` → 9 ca fail, nên test bắt được lỗi thật.
 - **Source / tests:** [create-plan.dto.ts](../backend_api/src/plan/dto/create-plan.dto.ts); [profile-safety.spec.ts](../backend_api/src/plan/profile-safety.spec.ts); [profile_rules_test.dart](../frontend_app/test/models/profile_rules_test.dart).
 
 <a id="task-6-10"></a>
@@ -870,7 +870,7 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 - [ ] **Status: PARTIAL**
 - **Dependency:** [6.6](#task-6-6), [6.7](#task-6-7), [7.1](#task-7-1), [7.2](#task-7-2), [7.3](#task-7-3), [8.2](#task-8-2), [8.3](#task-8-3), [9.3](#task-9-3)
 - **Phạm vi:** Nghiệm thu toàn luồng Client → Server → Groq AI / Fallback → MySQL → Client.
-- **Evidence:** Backend 507 unit + 120 E2E, MySQL `smartfit_db`, Groq live (`source: groq`) và 195 Flutter tests đều PASS trên máy phát triển; chỉ còn kiểm tra trên thiết bị/production nếu deploy public.
+- **Evidence:** 10/12/2026: nghiệm thu local đủ luồng Client → Server → Fallback → SQLite → Client trên Android emulator và macOS (integration test PASS); production (Render + TiDB + Groq thật) chờ deploy theo `docs/DEPLOY_CHECKLIST.md`.
 - **Source / tests:** [smoke-test.mjs](../backend_api/scripts/smoke-test.mjs); [app_harness.dart](../frontend_app/test/app_harness.dart).
 
 <a id="task-9-5"></a>
@@ -950,10 +950,11 @@ Các hạng mục đã hoàn thành đầy đủ trong dự án:
 - **Phase 7:** [7.1](#task-7-1) Meal swap UI; [7.2](#task-7-2) Exercise swap UI; [7.3](#task-7-3) Feedback end-of-day UI & Day 3 lifecycle.
 - **Phase 8:** [8.1](#task-8-1) Đăng ký/Đăng nhập mật khẩu & Skip; [8.2](#task-8-2) JWT, Đổi mật khẩu, 401 nhắc đăng nhập lại & Xóa tài khoản; [8.3](#task-8-3) History UI (`HistoryScreen`, `HistoryDetailScreen`); [8.4](#task-8-4) Vá đăng nhập giả production; [8.5](#task-8-5) Quên mật khẩu OTP; [8.6](#task-8-6) Google Sign-In.
 - **CI & tài liệu:** [2.6](#task-2-6), [3.9](#task-3-9), [5.9](#task-5-9) CI xanh; [9.5](#task-9-5) tài liệu.
+- **Nghiệm thu thiết bị (10/12/2026):** [5.10](#task-5-10), [6.6](#task-6-6), [6.7](#task-6-7), [6.8](#task-6-8) trên Android emulator API 36; [6.9](#task-6-9) e2e an toàn hồ sơ ở mọi endpoint.
 
 ## 7. Remaining Work (Ngoài code cốt lõi / Tuỳ chọn triển khai)
 
-- **PARTIAL:** [5.10](#task-5-10), [6.6](#task-6-6), [6.7](#task-6-7) (còn chạy integration test trên Android), [6.8](#task-6-8), [6.9](#task-6-9), [9.4](#task-9-4).
+- **PARTIAL:** [9.4](#task-9-4) (phần production, chờ deploy).
 - **NOT STARTED:** [9.6](#task-9-6) (Slides & video demo nếu cần nộp).
 - **UNVERIFIED (deploy public):** [9.1](#task-9-1), [9.2](#task-9-2), [9.3](#task-9-3) — việc của người deploy theo `docs/DEPLOY_CHECKLIST.md`.
 
@@ -983,7 +984,7 @@ Chuỗi luồng chính đã khép kín: contract/validation → backend/auth(MyS
 | N03 | DONE | [6.4](#task-6-4), [6.5](#task-6-5), [7.1](#task-7-1), [7.2](#task-7-2): Dashboard, Plan chi tiết, Swap món/bài, Grocery đồng bộ response |
 | N04 | DONE (automated) | [5.6](#task-5-6), [6.2](#task-6-2), [6.5](#task-6-5), [6.11](#task-6-11): Startup khôi phục plan, Profile draft/edit, Checklist & Lịch 3 ngày |
 | N05 | DONE (automated) | [7.3](#task-7-3): Feedback cuối ngày D2, khóa gửi lặp theo ngày, cảnh báo nguy hiểm, chu kỳ mới ngày 3 |
-| N06 | PARTIAL | [6.6](#task-6-6), [6.7](#task-6-7), [9.4](#task-9-4): Widget & HTTP tests PASS; còn test thiết bị Android nếu cần nghiệm thu tay |
+| N06 | PARTIAL | [6.6](#task-6-6), [6.7](#task-6-7) DONE (Android emulator, 10/12/2026); [9.4](#task-9-4) còn phần production |
 | N07 | DONE | [8.1](#task-8-1), [8.2](#task-8-2), [8.3](#task-8-3): Đăng ký/Đăng nhập Email + Mật khẩu, Đổi mật khẩu, Xóa tài khoản trên MySQL & History UI |
 | N08 | DONE | [1.3](#task-1-3), [4.9](#task-4-9), [6.10](#task-6-10): Đồng bộ prompt và kiểm chứng Groq API live (`source: groq`, 10.5s) |
 | N09 | PARTIAL | [2.6](#task-2-6), [5.9](#task-5-9) CI xanh (09/12/2026); [6.8](#task-6-8), [9.3](#task-9-3) build release chính thức còn chờ deploy |
