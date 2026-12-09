@@ -139,7 +139,7 @@ void main() {
 
     testWidgets('4. Chỉnh sửa hồ sơ qua EditProfileSheet tự động gửi đồng bộ lên server', (tester) async {
       final h = await Harness.create(tester, saved: savedPlan());
-      await h.auth.signIn('mock:user@vku.edu.vn');
+      await h.auth.signInWithIdToken('mock:user@vku.edu.vn');
 
       await tester.pumpWidget(h.screen(const EditProfileSheet()));
       await tester.pumpAndSettle();

@@ -62,8 +62,8 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // `idToken`: giữ tương thích với test cũ.
-  Future<void> signIn(String idToken) async {
+  // Đổi ID token (Google, hoặc "mock:<email>" khi máy chủ phát triển chạy AUTH_MODE=mock) lấy JWT của SmartFit.
+  Future<void> signInWithIdToken(String idToken) async {
     await _runAuth(() => _api.loginWithGoogle(idToken));
   }
 

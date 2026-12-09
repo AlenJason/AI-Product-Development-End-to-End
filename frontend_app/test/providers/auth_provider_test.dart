@@ -25,7 +25,7 @@ void main() {
 
   test('đăng nhập → token gắn vào mọi request sau, lưu lại cho lần mở app sau', () async {
     final (auth, backend, prefs) = await create();
-    await auth.signIn('mock:lan@example.com');
+    await auth.signInWithIdToken('mock:lan@example.com');
 
     expect(auth.isSignedIn, isTrue);
     expect(auth.user!.email, (login['user'] as Map)['email']);
@@ -57,7 +57,7 @@ void main() {
   test('đăng nhập hỏng (id_token sai) khi đang đăng nhập → vẫn giữ phiên cũ', () async {
     final (auth, backend, _) = await create(saved);
     backend.failWith = 401;
-    await expectLater(auth.signIn('mock:'), throwsA(isA<UnauthorizedException>()));
+    await expectLater(auth.signInWithIdToken('mock:'), throwsA(isA<UnauthorizedException>()));
     expect(auth.isSignedIn, isTrue);
   });
 
