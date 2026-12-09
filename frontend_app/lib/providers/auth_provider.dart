@@ -10,14 +10,25 @@ import '../models/api/meal_plan.dart';
 import '../models/api/profile.dart';
 import '../services/api_client.dart';
 import '../services/api_exception.dart';
+import '../services/google_auth.dart';
 
 // Đăng nhập (BRD FR-6, 6.3). Không đăng nhập vẫn dùng đủ tính năng như khách; đăng nhập để lưu lịch sử plan trên DB localhost.
 // JWT (7 ngày) lưu trong shared_preferences như BRD mục 4 — trên web là localStorage.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({required this._api, required this._prefs}) {
+  AuthProvider({required this._api, required this._prefs, GoogleAuth? google}) : _google = google {
     _restore();
     // Token hết hạn hoặc tài khoản đã xoá → server trả 401 → về chế độ khách và nhắc đăng nhập lại.
     _api.onUnauthorized = () => unawaited(signOut(expired: true));
+    // Web: người dùng bấm nút do Google vẽ, ID token tới qua stream.
+    if (google?.support == GoogleAuthSupport.button) {
+      _webTokens = google!.webTokens.listen(
+        (token) => unawaited(signInWithIdToken(token).catchError((Object _) {})),
+        onError: (Object error) {
+          _error = error is GoogleAuthException ? error.message : 'Đăng nhập Google không thành công. Vui lòng thử lại.';
+          notifyListeners();
+        },
+      );
+    }
   }
 
   static const tokenKey = 'smartfit.access_token';
@@ -25,6 +36,8 @@ class AuthProvider extends ChangeNotifier {
 
   final ApiClient _api;
   final SharedPreferences _prefs;
+  final GoogleAuth? _google;
+  StreamSubscription<String>? _webTokens;
 
   AuthUser? _user;
   HealthStatus? _server;
@@ -39,6 +52,12 @@ class AuthProvider extends ChangeNotifier {
   bool get sessionExpired => _sessionExpired;
   // Chưa đọc được /health (mất mạng) → vẫn hiện link; máy chủ tắt thì báo lỗi khi gửi.
   bool get passwordResetAvailable => _server?.passwordReset != 'disabled';
+  GoogleAuthSupport get googleSupport => _google?.support ?? GoogleAuthSupport.unsupported;
+  GoogleAuth? get google => _google;
+  // Nút Google chỉ hiện khi bản build có Client ID và máy chủ xác minh token Google thật.
+  bool get googleLoginAvailable =>
+      _server?.googleLogin == 'enabled' &&
+      (googleSupport == GoogleAuthSupport.interactive || googleSupport == GoogleAuthSupport.button);
 
   // Đọc /health để biết máy chủ bật những cách đăng nhập nào — gọi khi mở bảng đăng nhập, không gọi lúc khởi động
   // (app mở được khi không có mạng, N04). Đã đọc được rồi thì thôi; lỗi mạng → giữ mặc định.
@@ -65,6 +84,28 @@ class AuthProvider extends ChangeNotifier {
   // Đổi ID token (Google, hoặc "mock:<email>" khi máy chủ phát triển chạy AUTH_MODE=mock) lấy JWT của SmartFit.
   Future<void> signInWithIdToken(String idToken) async {
     await _runAuth(() => _api.loginWithGoogle(idToken));
+  }
+
+  // Android/macOS: mở hộp chọn tài khoản Google. Người dùng huỷ → false, không báo lỗi.
+  Future<bool> signInWithGoogle() async {
+    final google = _google;
+    if (google == null || googleSupport != GoogleAuthSupport.interactive) return false;
+    _error = null;
+    String? token;
+    try {
+      token = await google.signIn();
+    } on GoogleAuthException catch (error) {
+      _error = error.message;
+      notifyListeners();
+      return false;
+    }
+    if (token == null) return false;
+    try {
+      await signInWithIdToken(token);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<bool> register({
@@ -260,6 +301,13 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     await _prefs.remove(tokenKey);
     await _prefs.remove(userKey);
+    await _google?.signOut();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_webTokens?.cancel());
+    super.dispose();
   }
 
   // Xoá tài khoản và toàn bộ lịch sử trên server (FR-6). Plan đang mở trên máy giữ nguyên, dùng tiếp như khách.
