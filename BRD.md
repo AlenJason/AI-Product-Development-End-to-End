@@ -1,13 +1,15 @@
 # BUSINESS REQUIREMENTS DOCUMENT (BRD)
 
 > Quyết định triển khai được người dùng duyệt ngày 26/10/2026: chuyển AI runtime sang **Groq**, model mặc định `openai/gpt-oss-120b`, cho tạo kế hoạch/đổi món/đổi bài/cân đối bữa ăn và chu kỳ mới sau feedback. Giữ nguyên yêu cầu nghiệp vụ, an toàn, validation, privacy và fallback. `source` bổ sung giá trị `groq`; các mô tả Gemini trong phiên bản 2.6.0 bên dưới là baseline lịch sử hoặc provider tương thích. Bằng chứng và giới hạn triển khai ở [hướng dẫn Groq](backend_api/GROQ_TRIAL.md) và [roadmap](docs/PLAN.md).
+> **Bản 2.8.0 (10/12/2026):** giới hạn đăng nhập sai và gửi mã (429), đổi/đặt lại mật khẩu đăng xuất mọi phiên khác (NFR-5, mục 6.3); backend MySQL dùng migration thay `synchronize`.
+
 > **Bản 2.7.0 (09/12/2026):** tài khoản gồm **email + mật khẩu** (đã có trên `main` từ tháng 11), **Google Sign-In thật** và **quên mật khẩu bằng mã OTP qua email** (FR-6, mục 6.3, NFR-5). Production không bao giờ nhận đăng nhập giả lập `mock:<email>`. Các câu "chỉ đăng nhập bằng Google / không lưu mật khẩu" ở bản cũ được thay bằng mục FR-6 và NFR-5 dưới đây.
 ## Dự án: SmartFit AI – Adaptive Meal & Workout Planner
 **Tên sản phẩm:** Trợ lý AI Gợi ý & Điều chỉnh Thực đơn, Lịch tập Thông minh  
 **Môn học:** AI Product Development End-to-End (Đồ án Kỹ sư / Cử nhân Năm 4)  
 **Đơn vị thực hiện:** Trường Đại học Công nghệ Thông tin và Truyền thông Việt - Hàn (VKU)  
-**Phiên bản:** 2.7.0 (Dành cho Sinh viên thực hành: Flutter & NestJS)  
-**Ngày cập nhật:** 09/12/2026  
+**Phiên bản:** 2.8.0 (Dành cho Sinh viên thực hành: Flutter & NestJS)  
+**Ngày cập nhật:** 10/12/2026  
 **Trạng thái:** Đã phê duyệt (Approved)  
 
 ---
@@ -385,6 +387,10 @@ Response (200):
 
 **`POST /api/v1/auth/password/reset`** *(bổ sung bản 2.7.0, FR-6.5)* — không cần đăng nhập. Request `{ "email", "code": "123456", "new_password" }` (mã đúng 6 chữ số, mật khẩu như khi đăng ký). Đúng → 200 cùng dạng response đăng nhập `{ access_token, user }`. Mã sai, hết hạn hoặc hết lượt → 400 `Mã xác nhận không đúng hoặc đã hết hạn.`
 
+**`POST /api/v1/auth/change-password`** *(cập nhật bản 2.8.0)* — cần đăng nhập. Request `{ current_password, new_password }`. Response 200 `{ message, access_token, user }` (token mới; mọi token cũ hết hiệu lực). Mật khẩu hiện tại sai → **400** `Mật khẩu hiện tại không đúng.` (trước đây 401).
+
+**429 (bản 2.8.0)** — `auth/login`, `auth/password/forgot`, `auth/password/reset` trả 429 `{ statusCode: 429, message }` + header `Retry-After` khi vượt giới hạn ở NFR-5.
+
 **`POST /api/v1/auth/google`** *(cập nhật bản 2.7.0)* — máy chủ production chưa bật Google (`AUTH_MODE=mock`) → 404; `GET /health` báo `google_login` (`enabled` / `mock` / `disabled`) và `password_reset` (`enabled` / `disabled`).
 
 **Lưu lịch sử khi tạo plan (FR-7.1):** `POST /api/v1/generate-plan` không có header `Authorization` → chạy như khách, không lưu. Có header với token hợp lệ → lưu plan; nếu lưu lỗi, vẫn trả plan và thêm một câu vào `warnings`. Có header nhưng token sai hoặc hết hạn → 401, để app biết cần đăng nhập lại thay vì âm thầm không lưu.
@@ -443,7 +449,8 @@ Giá trị cho feedback:
    * File `database.sqlite` (chứa email/tên người dùng thật khi demo) phải nằm trong `.gitignore`, không commit lên Git.
    * Mật khẩu chỉ lưu dạng băm (scrypt, có salt), không bao giờ lưu hay ghi log mật khẩu gốc. *(bản 2.7.0 — thay quy định "chỉ uỷ quyền cho Google" của bản 2.2.0)*
    * Mã OTP quên mật khẩu chỉ lưu dạng HMAC-SHA256, không ghi log email hay mã trên production. *(bản 2.7.0)*
-   * Giới hạn đã chấp nhận ở bản 2.7.0: đặt lại mật khẩu không thu hồi JWT đã cấp trước đó; đăng nhập mật khẩu chưa giới hạn số lần thử.
+   * Giới hạn số lần thử *(bản 2.8.0)*: đăng nhập sai 5 lần/15 phút cho mỗi cặp email + IP hoặc 30 lần/15 phút cho mỗi IP; gửi mã quên mật khẩu 10 lần/giờ và nhập mã sai 20 lần/giờ cho mỗi IP → 429 `Bạn thử quá nhiều lần. Vui lòng thử lại sau <n> phút.` kèm `Retry-After`. Đăng nhập đúng xoá bộ đếm email + IP. Bộ đếm không lưu email/IP gốc.
+   * Thu hồi phiên *(bản 2.8.0)*: đổi hoặc đặt lại mật khẩu làm mọi JWT đã cấp trước đó hết hiệu lực (401); thiết bị đang đổi mật khẩu nhận JWT mới.
    * JWT chỉ chứa id người dùng, không chứa email hay dữ liệu sức khoẻ. Chế độ `AUTH_MODE=google` bắt buộc có `GOOGLE_CLIENT_ID` và `JWT_SECRET` dài ít nhất 32 ký tự; thiếu thì backend không khởi động. *(bổ sung bản 2.4.0)*
    * Đăng nhập giả lập (`AUTH_MODE=mock`, `id_token = "mock:<email>"`) cho phép bất kỳ ai đăng nhập thành người khác, nên **chỉ dùng khi phát triển**. Với `NODE_ENV=production`, máy chủ không bao giờ nhận đăng nhập giả lập (`/auth/google` trả 404 khi chưa bật Google) và bắt buộc `JWT_SECRET` ≥ 32 ký tự. *(bản 2.7.0 — bỏ cờ `ALLOW_MOCK_AUTH` của bản 2.4.0, vì bản deploy đặt cờ này đã cho phép chiếm tài khoản)*
 6. **SQLite nằm ở backend, không nằm trên thiết bị (bổ sung bản 2.2.0):**

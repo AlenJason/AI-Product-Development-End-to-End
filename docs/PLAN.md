@@ -75,30 +75,30 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 | Trạng thái | Task |
 |---|---:|
-| DONE | 63 |
+| DONE | 67 |
 | PARTIAL | 1 |
 | NOT STARTED | 1 |
 | BLOCKED | 0 |
 | BUGGY | 0 |
 | UNVERIFIED | 3 |
-| **Total** | **68** |
-| **Completion** | **92.65%** |
+| **Total** | **72** |
+| **Completion** | **93.06%** |
 
-*(Completion = 63 / 68 × 100; cập nhật 10/12/2026, PR #11. Toàn bộ tính năng code cho backend, MySQL, Groq AI, Email/Password Auth, Feedback và History UI trên Flutter đã hoàn tất; các mục còn lại thuộc về CI/deploy cloud hoặc kiểm thử thiết bị/slide ngoài code.)*
+*(Completion = 67 / 72 × 100; cập nhật 10/12/2026, PR #11. Toàn bộ tính năng code cho backend, MySQL, Groq AI, Email/Password Auth, Feedback và History UI trên Flutter đã hoàn tất; các mục còn lại thuộc về CI/deploy cloud hoặc kiểm thử thiết bị/slide ngoài code.)*
 
 ## 4. Phase 0–9 Roadmap
 
 | Phase | Phạm vi | Size | Total | DONE | PARTIAL | NOT STARTED | UNVERIFIED | Completion |
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | 0 | Dọn dẹp & chuẩn bị | S | 7 | 7 | 0 | 0 | 0 | 100.00% |
-| 1 | Chốt hợp đồng API | M | 4 | 4 | 0 | 0 | 0 | 100.00% |
+| 1 | Chốt hợp đồng API | M | 5 | 5 | 0 | 0 | 0 | 100.00% |
 | 2 | Backend: kiểm thử nền | M | 6 | 6 | 0 | 0 | 0 | 100.00% |
-| 3 | Backend: tài khoản (MySQL) & lịch sử | L | 8 | 8 | 0 | 0 | 0 | 100.00% |
+| 3 | Backend: tài khoản (MySQL) & lịch sử | L | 9 | 9 | 0 | 0 | 0 | 100.00% |
 | 4 | Backend: đổi món, đổi bài, feedback (Groq) | L | 8 | 8 | 0 | 0 | 0 | 100.00% |
 | 5 | Frontend: nền tảng | M | 9 | 9 | 0 | 0 | 0 | 100.00% |
 | 6 | Frontend: nối MVP | L | 11 | 11 | 0 | 0 | 0 | 100.00% |
 | 7 | Frontend: tính năng nâng cao | M | 3 | 3 | 0 | 0 | 0 | 100.00% |
-| 8 | Tài khoản: mật khẩu, Google, quên mật khẩu & lịch sử | M | 6 | 6 | 0 | 0 | 0 | 100.00% |
+| 8 | Tài khoản: mật khẩu, Google, quên mật khẩu & lịch sử | M | 8 | 8 | 0 | 0 | 0 | 100.00% |
 | 9 | Deploy, nghiệm thu, nộp bài | M | 6 | 1 | 1 | 1 | 3 | 16.67% |
 
 | Phase | Implementation plan | Điều kiện hoàn thành |
@@ -245,6 +245,15 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 - **Evidence / lý do chưa đạt:** Các ràng buộc đã có; không coi đây là bằng chứng UI áp dụng.
 - **Source / tests:** [critical-constraints.md](knowledge/wiki/critical-constraints.md).
 - **Spec, subtasks và cổng kiểm:** [1/F07](superpowers/plans/phase-1-api-contract/specs/F07-docs-wiki.md).
+
+<a id="task-1-5"></a>
+
+### Task 1.5 — Tách prompt dùng chung khỏi provider Gemini
+
+- [x] **Status: DONE**
+- **Dependency:** [1.3](#task-1-3)
+- **Phạm vi:** Groq là provider mặc định nhưng `groq-plan.service.ts`, `adjust-prompts.ts`, `gemini-retry.ts`, `ai-provider.ts` vẫn import từ `gemini.service.ts`. Tách prompt/quy tắc sang `plan-prompt.ts`, kiểu thời gian sang `ai-budget.ts`, `PlanAi` thành interface riêng; bỏ `measure:gemini`. Gemini vẫn chọn được (`PLAN_AI_PROVIDER=gemini`).
+- **Evidence:** 10/12/2026: `provider-independence.spec.ts` (RED→GREEN) cấm code dùng chung import `gemini.service.ts`; toàn bộ test cũ giữ nguyên PASS. [spec](superpowers/specs/2026-12-10-auth-hardening-mysql-migrations-design.md), [plan](superpowers/plans/2026-12-10-auth-hardening-mysql-migrations.md).
 
 <a id="task-2-1"></a>
 
@@ -412,6 +421,15 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 - **Evidence:** 09/12/2026: `npm run test:smoke` chạy trong Backend CI trên Node matrix, **success** — [run](https://github.com/AlenJason/AI-Product-Development-End-to-End/actions/runs/48350254017); local cũng PASS.
 - **Source / tests:** [smoke-test.mjs](../backend_api/scripts/smoke-test.mjs); [backend.yml](../.github/workflows/backend.yml).
 - **Spec, subtasks và cổng kiểm:** [3/F04](superpowers/plans/phase-3-auth-history/specs/F04-smoke-ci.md).
+
+<a id="task-3-10"></a>
+
+### Task 3.10 — Migration cho MySQL/TiDB thay `synchronize`
+
+- [x] **Status: DONE**
+- **Dependency:** [3.1](#task-3-1), [9.1](#task-9-1)
+- **Phạm vi:** Production (TiDB) chạy `synchronize: true` — đổi entity có thể xoá cột kèm dữ liệu. Bộ `migrations/mysql/` với baseline đúng schema TiDB đang có (bỏ qua khi bảng `users` đã tồn tại → giữ dữ liệu), `npm run db:migrate` thay `sync-tidb-schema.mjs`, `DATABASE_RUN_MIGRATIONS`, `DB_SSL_REJECT_UNAUTHORIZED`.
+- **Evidence:** 10/12/2026: `migrations.mysql.spec.ts` (DB trống khớp entity; DB cũ do synchronize tạo có dữ liệu → chạy không lỗi, dữ liệu còn; undo hết); 155 e2e PASS trên MySQL thật (job CI `backend_api (MySQL 8.4)`). Phát hiện và sửa lỗi thật: `plan_records.created_at` trên MySQL mất mili-giây → lịch sử trong cùng một giây sắp xếp ngẫu nhiên (`datetime(3)`, migration cho cả SQLite và MySQL, test giữ dữ liệu bảng con). [spec](superpowers/specs/2026-12-10-auth-hardening-mysql-migrations-design.md), [plan](superpowers/plans/2026-12-10-auth-hardening-mysql-migrations.md).
 
 <a id="task-4-1"></a>
 
@@ -699,7 +717,7 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 - [x] **Status: DONE**
 - **Dependency:** [6.7](#task-6-7)
 - **Phạm vi:** Tên app hiển thị "SmartFit AI" trên Android/web/iOS/macOS, icon và splash screen đồng bộ.
-- **Evidence:** 10/12/2026: Android emulator — launcher hiện "SmartFit AI" với icon chữ S có lá, splash nền xanh thương hiệu, màn chào và bảng đăng nhập đúng; web `manifest.json` tên SmartFit AI. [ảnh](acceptance/2026-12-10/). Ghi chú: logo trong app (biểu tượng ngôi sao) khác icon launcher — chờ nhóm quyết có đồng bộ không.
+- **Evidence:** 10/12/2026: Android emulator — launcher hiện "SmartFit AI" với icon chữ S có lá, splash nền xanh thương hiệu, màn chào và bảng đăng nhập đúng; web `manifest.json` tên SmartFit AI. [ảnh](acceptance/2026-12-10/). Icon launcher/splash vẽ lại theo logo `BrandLogo` của nhóm (nền #16A34A, ba ngôi sao) ngày 10/12/2026 — ảnh `android-launcher-brandlogo.png`, `android-splash-brandlogo.png`.
 - **Source / tests:** [AndroidManifest.xml](../frontend_app/android/app/src/main/AndroidManifest.xml); [manifest.json](../frontend_app/web/manifest.json).
 
 <a id="task-6-9"></a>
@@ -833,6 +851,24 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 - **Evidence:** `google_sign_in_test.dart` (7 ca), `google_auth_test.dart` (6 ca) PASS; `flutter build web --release` và `flutter build apk --debug` PASS. Đăng nhập Google thật: UNVERIFIED tới khi tạo OAuth client và deploy (`docs/DEPLOY_CHECKLIST.md` mục 2).
 - **Source / tests:** [google_auth.dart](../frontend_app/lib/services/google_auth.dart); [google_sign_in_section.dart](../frontend_app/lib/widgets/google_sign_in_section.dart).
 
+<a id="task-8-7"></a>
+
+### Task 8.7 — Giới hạn đăng nhập sai và gửi mã
+
+- [x] **Status: DONE**
+- **Dependency:** [8.1](#task-8-1), [8.5](#task-8-5)
+- **Phạm vi:** 5 lần sai/15 phút theo email+IP, 30 lần/15 phút theo IP; gửi mã 10 lần/giờ, nhập mã sai 20 lần/giờ mỗi IP → 429 + `Retry-After` + câu tiếng Việt có số phút. Bộ đếm cửa sổ cố định trong bảng `auth_rate_limits` (SHA-256, upsert atomic SQLite/MySQL); `TRUST_PROXY_HOPS`.
+- **Evidence:** 10/12/2026: `rate-limit.service.spec.ts` (gồm 20 lượt song song đếm đủ), `client-ip.spec.ts`, `rate-limit-config.spec.ts`, `rate-limit.e2e-spec.ts` (7 ca: chặn lần 6, hoa/thường chung bộ đếm, đúng thì về 0, IP khác không khoá được người thật, dò nhiều email, gửi mã, nhập mã) PASS trên SQLite và MySQL; app hiện câu 429. [spec](superpowers/specs/2026-12-10-auth-hardening-mysql-migrations-design.md), [plan](superpowers/plans/2026-12-10-auth-hardening-mysql-migrations.md).
+
+<a id="task-8-8"></a>
+
+### Task 8.8 — Thu hồi phiên khi đổi / đặt lại mật khẩu
+
+- [x] **Status: DONE**
+- **Dependency:** [8.2](#task-8-2), [8.5](#task-8-5)
+- **Phạm vi:** `users.token_version`, JWT `{ sub, ver }`; đổi/đặt lại mật khẩu → mọi token cũ 401; `change-password` trả token mới, app lưu lại. Kèm sửa: sai mật khẩu hiện tại trả 400 (trước 401 làm app đăng xuất); app hiện đúng câu máy chủ cho sai mật khẩu và mã OTP sai.
+- **Evidence:** 10/12/2026: `token-version.e2e-spec.ts` (3 ca, gồm token cũ không có `ver` vẫn dùng được), `auth_provider_test` lưu token mới, `api_client_test` 401/400/429. [spec](superpowers/specs/2026-12-10-auth-hardening-mysql-migrations-design.md), [plan](superpowers/plans/2026-12-10-auth-hardening-mysql-migrations.md).
+
 <a id="task-9-1"></a>
 
 ### Task 9.1 — Host và durable storage
@@ -948,7 +984,8 @@ Các hạng mục đã hoàn thành đầy đủ trong dự án:
 - **Phase 5:** [5.1](#task-5-1) Flutter packages; [5.2](#task-5-2) API URL & quyền mạng; [5.3](#task-5-3) Dart API models; [5.4](#task-5-4) ApiClient; [5.5](#task-5-5) Plan/Auth providers & persistence; [5.6](#task-5-6) Startup theo saved plan; [5.7](#task-5-7) CORS.
 - **Phase 6:** [6.1](#task-6-1) Onboarding 3 bước; [6.2](#task-6-2) Profile edit; [6.3](#task-6-3) Loading tạo plan thật; [6.4](#task-6-4) Dashboard/Plan; [6.5](#task-6-5) Grocery checklist; [6.10](#task-6-10) Exercise level; [6.11](#task-6-11) Plan schedule & expiry.
 - **Phase 7:** [7.1](#task-7-1) Meal swap UI; [7.2](#task-7-2) Exercise swap UI; [7.3](#task-7-3) Feedback end-of-day UI & Day 3 lifecycle.
-- **Phase 8:** [8.1](#task-8-1) Đăng ký/Đăng nhập mật khẩu & Skip; [8.2](#task-8-2) JWT, Đổi mật khẩu, 401 nhắc đăng nhập lại & Xóa tài khoản; [8.3](#task-8-3) History UI (`HistoryScreen`, `HistoryDetailScreen`); [8.4](#task-8-4) Vá đăng nhập giả production; [8.5](#task-8-5) Quên mật khẩu OTP; [8.6](#task-8-6) Google Sign-In.
+- **Phase 8:** [8.1](#task-8-1) Đăng ký/Đăng nhập mật khẩu & Skip; [8.2](#task-8-2) JWT, Đổi mật khẩu, 401 nhắc đăng nhập lại & Xóa tài khoản; [8.3](#task-8-3) History UI (`HistoryScreen`, `HistoryDetailScreen`); [8.4](#task-8-4) Vá đăng nhập giả production; [8.5](#task-8-5) Quên mật khẩu OTP; [8.6](#task-8-6) Google Sign-In; [8.7](#task-8-7) giới hạn đăng nhập sai; [8.8](#task-8-8) thu hồi phiên.
+- **10/12/2026 (cải thiện):** [1.5](#task-1-5) tách prompt khỏi Gemini; [3.10](#task-3-10) migration MySQL.
 - **CI & tài liệu:** [2.6](#task-2-6), [3.9](#task-3-9), [5.9](#task-5-9) CI xanh; [9.5](#task-9-5) tài liệu.
 - **Nghiệm thu thiết bị (10/12/2026):** [5.10](#task-5-10), [6.6](#task-6-6), [6.7](#task-6-7), [6.8](#task-6-8) trên Android emulator API 36; [6.9](#task-6-9) e2e an toàn hồ sơ ở mọi endpoint.
 
@@ -961,7 +998,8 @@ Các hạng mục đã hoàn thành đầy đủ trong dự án:
 ## 8. Known Bugs & Technical Notes
 
 - **Lỗi chức năng tồn đọng:** Không còn bug chức năng mở nào trên các luồng cốt lõi của ứng dụng.
-- **Giới hạn đã chấp nhận (PR #11):** đặt lại mật khẩu không thu hồi JWT cũ (JWT chỉ có `sub`); đăng nhập mật khẩu chưa có rate limit chống dò.
+- **Giới hạn trước đây (đã xử lý 10/12/2026):** thu hồi JWT khi đổi/đặt lại mật khẩu ([8.8](#task-8-8)), giới hạn đăng nhập sai ([8.7](#task-8-7)).
+- **TiDB TLS:** mặc định chưa kiểm chứng chỉ (`DB_SSL_REJECT_UNAUTHORIZED=false`) để không làm hỏng deploy hiện tại; người deploy nên thử bật `true`.
 - **Lưu ý đóng gói / deploy:** Nếu xuất bản public, cần cấu hình keystore release riêng thay vì debug signing, thiết lập `applicationId` chính thức và biến môi trường production (`JWT_SECRET`, `GROQ_API_KEY`, `DB_*`, `CORS_ORIGINS`, `AUTH_MODE`/`GOOGLE_CLIENT_ID`, `MAIL_MODE`/`BREVO_API_KEY`/`MAIL_FROM`) — xem `docs/DEPLOY_CHECKLIST.md`.
 
 ## 9. Dependencies

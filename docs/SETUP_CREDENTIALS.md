@@ -236,4 +236,8 @@ Thiếu `BREVO_API_KEY` hoặc `MAIL_FROM` khi `MAIL_MODE=brevo` → backend d�
 | App báo đã gửi nhưng không có email; log backend `Gửi email đặt lại mật khẩu thất bại` | Khoá Brevo sai/bị khoá, hoặc `MAIL_FROM` chưa xác minh (email gửi ở chế độ nền nên `/forgot` vẫn trả 200; mã bị huỷ) | Kiểm tra mục 3.1; xem **Transactional → Logs** trên Brevo |
 | Không nhận được email | Rơi vào Spam, hoặc đang trong 60 giây chờ / đã đủ 5 mã trong giờ | Xem Spam; chờ rồi bấm "Gửi lại mã" |
 
-Giới hạn đã chấp nhận: đặt lại mật khẩu không đăng xuất các phiên cũ (JWT cũ vẫn dùng được tới khi hết hạn 7 ngày); đăng nhập mật khẩu chưa có giới hạn số lần thử.
+Từ bản 2.8.0: đặt lại mật khẩu đăng xuất mọi phiên cũ; gửi mã tối đa 10 lần/giờ và nhập mã sai tối đa 20 lần/giờ cho mỗi IP.
+
+## 4. TiDB: kiểm chứng chỉ TLS
+
+`DB_SSL=true` mã hoá kết nối tới TiDB; `DB_SSL_REJECT_UNAUTHORIZED=true` bật thêm kiểm chứng chỉ máy chủ (chống nghe lén giữa Render và TiDB). Mặc định `false` để giữ hành vi bản deploy cũ. Bật lên mà backend không kết nối được DB → xoá biến để quay lại.

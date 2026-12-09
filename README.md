@@ -124,6 +124,12 @@ Kết quả build và test tự động của từng commit: tab [Actions](https
 
 Đối chiếu theo phiên bản BRD (mục "Phiên bản" trong [BRD.md](BRD.md)), để giảng viên/trợ giảng theo dõi tiến độ trực tiếp trên repo mà không cần đọc từng commit.
 
+### BRD v2.8.0 — 2026-12-10 (PR #11)
+- **Giới hạn đăng nhập sai:** 5 lần/15 phút (email + IP), 30 lần/15 phút (IP); gửi mã 10 lần/giờ, nhập mã sai 20 lần/giờ → 429 kèm số phút phải chờ.
+- **Thu hồi phiên:** đổi hoặc đặt lại mật khẩu đăng xuất mọi thiết bị khác; máy đang đổi nhận token mới. Sai mật khẩu hiện tại không còn làm app đăng xuất.
+- **MySQL/TiDB dùng migration** thay `synchronize` (giữ dữ liệu đang có); CI chạy toàn bộ e2e trên MySQL 8.4. Sửa lỗi lịch sử sắp xếp sai khi hai plan tạo trong cùng một giây.
+- Tách prompt dùng chung khỏi Gemini; icon app vẽ lại theo logo của nhóm; nghiệm thu trên Android emulator (ảnh ở `docs/acceptance/2026-12-10/`).
+
 ### BRD v2.7.0 — 2026-12-09 (PR #11)
 - **Bảo mật:** bản deploy cũ (`AUTH_MODE` mặc định `mock` + `ALLOW_MOCK_AUTH=true`) cho phép ai cũng lấy JWT của tài khoản khác bằng `mock:<email>`. Bỏ `ALLOW_MOCK_AUTH`; production không bao giờ nhận đăng nhập giả lập (`/auth/google` → 404) và bắt buộc `JWT_SECRET` ≥ 32 ký tự. CORS production chỉ cho đúng `CORS_ORIGINS` (bỏ mở rộng mọi `*.vercel.app`).
 - **Quên mật khẩu (FR-6.5):** mã OTP 6 số qua email (Brevo), hết hạn 10 phút, sai 5 lần huỷ, gửi lại sau 60 giây, tối đa 5 mã/giờ, không lộ email có tài khoản hay không; app có bảng 2 bước với đếm ngược gửi lại.

@@ -28,5 +28,7 @@ services:
         generateValue: true
       - key: GROQ_API_KEY
         sync: false
+      - key: TRUST_PROXY_HOPS
+        value: "1"
       - key: CORS_ORIGINS
         value: "https://ai-product-development-end-to-end-f.vercel.app,https://smartfit-api.vercel.app,http://localhost:3000"

@@ -1,4 +1,4 @@
-# Checklist deploy — vá đăng nhập giả, Google Sign-In, Quên mật khẩu (PR #11)
+# Checklist deploy — vá đăng nhập giả, Google Sign-In, Quên mật khẩu, migration MySQL (PR #11)
 
 Dành cho người deploy (Render + Vercel). Code đã sẵn sàng và có test; phần dưới là những việc chỉ làm được trên dashboard. Chi tiết từng bước: [SETUP_CREDENTIALS.md](SETUP_CREDENTIALS.md) mục 2–3, kiến trúc deploy: [DEPLOYMENT.md](DEPLOYMENT.md).
 
@@ -17,6 +17,16 @@ Bản Render đang chạy có lỗ hổng: `AUTH_MODE` mặc định `mock` + `A
   ```
 
   phải in `404`.
+
+## 0b. Lần deploy đầu có migration MySQL (bản 2.8.0)
+
+Backend không còn `synchronize`: lúc khởi động tự chạy migration trong `backend_api/src/database/migrations/mysql/`. Migration đầu tiên nhận ra TiDB đã có bảng (do `synchronize` tạo trước đây) nên không tạo lại, dữ liệu giữ nguyên; các migration sau thêm bảng `password_reset_codes`, `auth_rate_limits`, cột `token_version`, `password_reset_requested_at`, và đổi `plan_records.created_at` sang `datetime(3)`.
+
+- [ ] **Sao lưu TiDB trước** (TiDB Cloud → Backup, hoặc export) — bước an toàn.
+- [ ] Không chạy `scripts/sync-tidb-schema.mjs` nữa (đã xoá). Muốn chạy migration thủ công: `npm run build && npm run db:migrate` với các biến `DB_*` của TiDB.
+- [ ] Render → Environment: `TRUST_PROXY_HOPS=1` (đã có trong `render.yaml`) để giới hạn đăng nhập sai đếm đúng IP người dùng. Không đặt cao hơn 1.
+- [ ] Thử bật kiểm chứng chỉ TiDB: `DB_SSL_REJECT_UNAUTHORIZED=true`. Nếu backend không kết nối được DB thì xoá biến này (quay về như cũ) và báo lại.
+- [ ] Kiểm tra log Render lúc khởi động có dòng chạy migration, không có lỗi; đăng nhập bằng tài khoản cũ vẫn được.
 
 ## 1. Bật "Quên mật khẩu" (Brevo)
 
@@ -43,6 +53,5 @@ Bản Render đang chạy có lỗ hổng: `AUTH_MODE` mặc định `mock` + `A
 
 ## Giới hạn đã chấp nhận
 
-- Đặt lại mật khẩu không đăng xuất các phiên cũ (JWT cũ còn hạn tới 7 ngày).
-- Đăng nhập mật khẩu chưa có giới hạn số lần thử.
-- Database MySQL dùng `synchronize: true`: bảng `password_reset_codes` tự tạo khi deploy; không có migration cho MySQL.
+- Đã xử lý ở bản 2.8.0: đặt lại/đổi mật khẩu đăng xuất mọi phiên cũ; giới hạn đăng nhập sai.
+- MySQL dùng migration (bản 2.8.0), không còn `synchronize`. Đổi entity = thêm migration cho cả SQLite (`migrations/`) và MySQL (`migrations/mysql/`).
