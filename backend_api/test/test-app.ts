@@ -55,6 +55,9 @@ export async function createTestApp(
     const app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);
     await app.init();
+    // Listen sẵn trên cổng ngẫu nhiên: nếu không, supertest tự listen/close server theo từng request,
+    // và request song song bị cắt giữa chừng (ECONNRESET trên Node 26) khi request kia đóng server.
+    await app.listen(0, '127.0.0.1');
     return {
       app,
       close: async () => {
