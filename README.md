@@ -16,6 +16,8 @@
   <img src="https://img.shields.io/badge/AI_Engine-Groq_GPT--OSS--120B-F55036" alt="AI Engine" />
 </p>
 
+**Cập nhật 09/12/2026 (BRD v2.7.0, PR #11):** vá lỗ hổng đăng nhập giả trên bản deploy, thêm **Google Sign-In thật** và **Quên mật khẩu bằng mã OTP qua email**. Người deploy làm theo `docs/DEPLOY_CHECKLIST.md`.
+
 **Cập nhật 26/10/2026:** AI runtime mặc định chuyển sang **Groq** (`openai/gpt-oss-120b`) cho tạo kế hoạch, đổi món, đổi bài và feedback. Cấu hình `GROQ_API_KEY` tại backend; xem [hướng dẫn Groq](backend_api/GROQ_TRIAL.md). Các mục Gemini phía dưới là lịch sử và phương án tương thích, không phải nhà cung cấp mặc định. Tạo kế hoạch Groq đã được người dùng chạy thành công trên app; tiến độ UI còn lại vẫn theo [roadmap](docs/PLAN.md).
 
 Roadmap chính thức duy nhất: [docs/PLAN.md](docs/PLAN.md). Trạng thái task, bằng chứng và ưu tiên N01–N10 nằm ở đó; các changelog dưới đây là lịch sử, không thay kết quả audit hiện tại.
@@ -99,8 +101,8 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.10:3000
 ```bash
 cd backend_api
 npm install
-cp .env.example .env   # để nguyên = chạy giả lập (thực đơn mẫu, đăng nhập giả lập); điền khoá = dùng thật
-npm run start:dev      # http://localhost:3000, Swagger UI tại /docs, /health báo đang dùng Gemini hay dữ liệu mẫu
+cp .env.example .env   # để nguyên = chạy giả lập (thực đơn mẫu, mã quên mật khẩu in ra log); điền khoá = dùng thật
+npm run start:dev      # http://localhost:3000, Swagger UI tại /docs; /health báo AI, google_login, password_reset
 ```
 
 ### AI Workspace (thử nghiệm prompt Gemini)
@@ -121,6 +123,13 @@ Kết quả build và test tự động của từng commit: tab [Actions](https
 ## Nhật ký thay đổi (Changelog)
 
 Đối chiếu theo phiên bản BRD (mục "Phiên bản" trong [BRD.md](BRD.md)), để giảng viên/trợ giảng theo dõi tiến độ trực tiếp trên repo mà không cần đọc từng commit.
+
+### BRD v2.7.0 — 2026-12-09 (PR #11)
+- **Bảo mật:** bản deploy cũ (`AUTH_MODE` mặc định `mock` + `ALLOW_MOCK_AUTH=true`) cho phép ai cũng lấy JWT của tài khoản khác bằng `mock:<email>`. Bỏ `ALLOW_MOCK_AUTH`; production không bao giờ nhận đăng nhập giả lập (`/auth/google` → 404) và bắt buộc `JWT_SECRET` ≥ 32 ký tự. CORS production chỉ cho đúng `CORS_ORIGINS` (bỏ mở rộng mọi `*.vercel.app`).
+- **Quên mật khẩu (FR-6.5):** mã OTP 6 số qua email (Brevo), hết hạn 10 phút, sai 5 lần huỷ, gửi lại sau 60 giây, tối đa 5 mã/giờ, không lộ email có tài khoản hay không; app có bảng 2 bước với đếm ngược gửi lại.
+- **Google Sign-In thật (FR-6.1, 6.2):** nút "Đăng nhập với Google" trên Android và web (`google_sign_in` 7.x), chỉ hiện khi máy chủ bật Google; cùng email = cùng tài khoản với đăng nhập mật khẩu.
+- **CI:** sửa e2e lỗi `ECONNRESET` trên Node 26 và test CORS → Backend CI xanh trở lại. Thêm integration test app ↔ backend thật (chạy tay, PASS trên macOS).
+- Tài liệu: `docs/SETUP_CREDENTIALS.md` mục 2–3, `docs/DEPLOY_CHECKLIST.md`, `CLAUDE.md`.
 
 ### BRD v2.6.0 — 2026-09-27
 - Giai đoạn 6 — app dùng dữ liệu thật: Onboarding 3 bước (thêm tuổi, giới tính, mức vận động), màn chờ gọi API, kế hoạch 3 ngày mở đúng ngày hôm nay với đủ 3 bữa, tổng calo và macro, đổi món và đổi bài gọi API, danh sách đi chợ (đánh dấu đã mua, ẩn món đã có sẵn), tab Cá nhân sửa hồ sơ. Không còn dữ liệu viết cứng

@@ -2,9 +2,9 @@
 
 ## 1. Project Overview
 
-**Single source of truth:** `docs/PLAN.md` (cập nhật: **12/11/2026**). Mọi tài liệu kiến trúc, phạm vi tính năng và trạng thái hoàn thành của dự án được quản lý tập trung tại đây.
+**Single source of truth:** `docs/PLAN.md` (cập nhật: **09/12/2026**). Mọi tài liệu kiến trúc, phạm vi tính năng và trạng thái hoàn thành của dự án được quản lý tập trung tại đây.
 
-[BRD](../BRD.md) v2.6.0 là nguồn yêu cầu sản phẩm đã phê duyệt. Các [implementation plans](superpowers/plans/) được lưu lại để tra cứu thiết kế kỹ thuật.
+[BRD](../BRD.md) v2.7.0 là nguồn yêu cầu sản phẩm đã phê duyệt. Các [implementation plans](superpowers/plans/) được lưu lại để tra cứu thiết kế kỹ thuật.
 
 **Kiến trúc & công nghệ chính:**
 - **Frontend:** Flutter/Dart (`Provider` / `ChangeNotifier`, named routes, `shared_preferences`).
@@ -62,27 +62,29 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 | Hạng mục kiểm chứng | Kết quả ghi nhận |
 |---|---|
 | Backend `npm run typecheck` / `lint` / `build` | PASS (`lint` 0 lỗi, 0 cảnh báo trên 132 files) |
-| Backend Unit tests (`npm test`) | **507/507 PASS** (39 files) |
-| Backend E2E tests (`npm run test:e2e`) | **120/120 PASS** (10 files; 1 bridge test opt-in skip) |
+| Backend Unit tests (`npm test`) | **534** ca: PASS trên CI Ubuntu; trên macOS 2 ca `test/extract.spec.ts` lỗi do `tmpdir` là symlink (có từ trước, không liên quan) — 09/12/2026 |
+| Backend E2E tests (`npm run test:e2e`) | **135 PASS**, 1 skip (12 files) — 09/12/2026 |
 | MySQL `smartfit_db` live schema | Bảng `users` (`id`, `email`, `name`, `password_hash`, `created_at` — không còn `google_sub`), `plan_records`, `feedback_receipts` |
 | Groq API live (`scripts/test-groq-plan.mjs`, `test-groq-adjustments.mjs`) | **PASS** (`source: groq`, `10.5s`, target 1624 → `[1625, 1635, 1625]`; swap món/bài HTTP 200) |
 | Flutter `flutter analyze --no-pub` | Sạch (0 issues) |
-| Flutter `flutter test --no-pub` | **195 PASS** (0 FAIL; 3 live HTTP opt-in tests skipped) |
+| Flutter `flutter test --no-pub` | **225 PASS** (0 FAIL; 3 live HTTP opt-in tests skipped) — 09/12/2026 |
+| Integration test app ↔ backend thật (`integration_test/backend_smoke_test.dart`) | **PASS trên macOS** — 09/12/2026 |
+| GitHub Actions (PR #11) | Backend CI + Frontend CI **success** trên `20de930` |
 
 ## 3. Progress Dashboard
 
 | Trạng thái | Task |
 |---|---:|
-| DONE | 51 |
-| PARTIAL | 8 |
+| DONE | 58 |
+| PARTIAL | 6 |
 | NOT STARTED | 1 |
 | BLOCKED | 0 |
 | BUGGY | 0 |
-| UNVERIFIED | 5 |
-| **Total** | **65** |
-| **Completion** | **78.46%** |
+| UNVERIFIED | 3 |
+| **Total** | **68** |
+| **Completion** | **85.29%** |
 
-*(Completion = 51 / 65 × 100. Toàn bộ tính năng code cho backend, MySQL, Groq AI, Email/Password Auth, Feedback và History UI trên Flutter đã hoàn tất; các mục còn lại thuộc về CI/deploy cloud hoặc kiểm thử thiết bị/slide ngoài code.)*
+*(Completion = 58 / 68 × 100; cập nhật 09/12/2026, PR #11. Toàn bộ tính năng code cho backend, MySQL, Groq AI, Email/Password Auth, Feedback và History UI trên Flutter đã hoàn tất; các mục còn lại thuộc về CI/deploy cloud hoặc kiểm thử thiết bị/slide ngoài code.)*
 
 ## 4. Phase 0–9 Roadmap
 
@@ -90,14 +92,14 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | 0 | Dọn dẹp & chuẩn bị | S | 7 | 7 | 0 | 0 | 0 | 100.00% |
 | 1 | Chốt hợp đồng API | M | 4 | 4 | 0 | 0 | 0 | 100.00% |
-| 2 | Backend: kiểm thử nền | M | 6 | 5 | 0 | 0 | 1 | 83.33% |
-| 3 | Backend: tài khoản (MySQL) & lịch sử | L | 8 | 7 | 1 | 0 | 0 | 87.50% |
+| 2 | Backend: kiểm thử nền | M | 6 | 6 | 0 | 0 | 0 | 100.00% |
+| 3 | Backend: tài khoản (MySQL) & lịch sử | L | 8 | 8 | 0 | 0 | 0 | 100.00% |
 | 4 | Backend: đổi món, đổi bài, feedback (Groq) | L | 8 | 8 | 0 | 0 | 0 | 100.00% |
-| 5 | Frontend: nền tảng | M | 9 | 7 | 1 | 0 | 1 | 77.78% |
+| 5 | Frontend: nền tảng | M | 9 | 8 | 1 | 0 | 0 | 88.89% |
 | 6 | Frontend: nối MVP | L | 11 | 7 | 4 | 0 | 0 | 63.64% |
 | 7 | Frontend: tính năng nâng cao | M | 3 | 3 | 0 | 0 | 0 | 100.00% |
-| 8 | Frontend: tài khoản, đổi mật khẩu & lịch sử | M | 3 | 3 | 0 | 0 | 0 | 100.00% |
-| 9 | Deploy, nghiệm thu, nộp bài | M | 6 | 0 | 2 | 1 | 3 | 0.00% |
+| 8 | Tài khoản: mật khẩu, Google, quên mật khẩu & lịch sử | M | 6 | 6 | 0 | 0 | 0 | 100.00% |
+| 9 | Deploy, nghiệm thu, nộp bài | M | 6 | 1 | 1 | 1 | 3 | 16.67% |
 
 | Phase | Implementation plan | Điều kiện hoàn thành |
 |---|---|---|
@@ -109,7 +111,7 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 | 5 | [Spec/README](superpowers/plans/phase-5-frontend-foundation/README.md) | Đạt UI request/response + error/safety + widget tests |
 | 6 | [Spec/README](superpowers/plans/phase-6-connect-mvp/README.md) | Đạt UI request/response + error/safety + widget tests |
 | 7 | Hoàn tất trong app | Đạt UI + API + persistence tests |
-| 8 | Hoàn tất trong app | Đạt Email/Password Auth, Change Password, History UI & tests |
+| 8 | Hoàn tất; 8.4–8.6: [spec](superpowers/specs/2026-12-09-auth-google-otp-design.md), [plan](superpowers/plans/2026-12-09-auth-google-otp.md) | Email/Password, Change Password, History UI, vá mock auth, Google Sign-In, quên mật khẩu OTP & tests |
 | 9 | Chuẩn bị giao nộp / deploy | Deploy/storage bền, nghiệm thu thiết bị và artifact báo cáo |
 
 ## 5. Detailed Task Checklist
@@ -307,11 +309,11 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 ### Task 2.6 — CI backend Node matrix và AI typecheck
 
-- [ ] **Status: UNVERIFIED**
+- [x] **Status: DONE**
 - **Dependency:** [2.1](#task-2-1), [2.2](#task-2-2), [2.3](#task-2-3), [2.4](#task-2-4), [2.5](#task-2-5)
 - **Phạm vi gốc:** *(bổ sung, quyết định Q2)* GitHub Actions: build + unit + e2e backend trên Node 24 và 26, kiểm kiểu `ai_workspace`, mỗi lần push
 - **Acceptance criteria hiện hành:** Push/PR đúng path chạy build/unit/E2E trên Node 24 và 26, typecheck AI workspace; run của đúng commit hoàn tất success; docs-only không kích hoạt backend job.
-- **Evidence / lý do chưa đạt:** Workflow có và AI typecheck local audit pass; chưa có URL/result CI run cho commit hiện tại.
+- **Evidence:** 09/12/2026: Backend CI (Node 24 + 26, build/typecheck/unit/e2e/smoke, AI workspace typecheck) **success** trên commit `20de930` — [run](https://github.com/AlenJason/AI-Product-Development-End-to-End/actions/runs/48350254017). Trước đó CI đỏ từ PR #8 vì e2e `ECONNRESET` (Node 26) và test CORS; đã sửa trong PR #11.
 - **Source / tests:** [backend.yml](../.github/workflows/backend.yml); [package.json](../ai_workspace/package.json).
 - **Spec, subtasks và cổng kiểm:** [2/F05](superpowers/plans/phase-2-backend-tests/specs/F05-github-actions.md).
 
@@ -403,11 +405,11 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 ### Task 3.9 — Build smoke và CI
 
-- [ ] **Status: PARTIAL**
+- [x] **Status: DONE**
 - **Dependency:** [3.6](#task-3-6), [2.6](#task-2-6)
 - **Phạm vi gốc:** *(bổ sung khi lập plan)* Smoke test chạy bản build (`npm run test:smoke`) trong CI — bắt lỗi import vòng giữa entity mà vitest không thấy
 - **Acceptance criteria hiện hành:** Smoke boot dist/main.js, kiểm assets/ESM và HTTP; workflow chạy smoke trên Node matrix; có run success của đúng commit.
-- **Evidence / lý do chưa đạt:** Smoke local audit pass; CI run chưa được xác minh. Không chạy mutation sửa source trong consolidation.
+- **Evidence:** 09/12/2026: `npm run test:smoke` chạy trong Backend CI trên Node matrix, **success** — [run](https://github.com/AlenJason/AI-Product-Development-End-to-End/actions/runs/48350254017); local cũng PASS.
 - **Source / tests:** [smoke-test.mjs](../backend_api/scripts/smoke-test.mjs); [backend.yml](../.github/workflows/backend.yml).
 - **Spec, subtasks và cổng kiểm:** [3/F04](superpowers/plans/phase-3-auth-history/specs/F04-smoke-ci.md).
 
@@ -593,10 +595,10 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 ### Task 5.9 — Flutter CI
 
-- [ ] **Status: UNVERIFIED**
+- [x] **Status: DONE**
 - **Dependency:** [5.6](#task-5-6)
 - **Phạm vi:** CI Flutter: `flutter analyze` + `flutter test` (`.github/workflows/frontend.yml`).
-- **Evidence:** Workflow đã cấu hình; `flutter analyze` sạch và 195/195 tests local pass; chưa xác minh remote GitHub Actions run trên commit mới.
+- **Evidence:** 09/12/2026: Frontend CI (`flutter analyze` + `flutter test`) **success** trên commit `20de930` — [run](https://github.com/AlenJason/AI-Product-Development-End-to-End/actions/runs/48350253990); local 225 PASS, 3 skip.
 - **Source / tests:** [frontend.yml](../.github/workflows/frontend.yml).
 - **Spec:** [5/F06](superpowers/plans/phase-5-frontend-foundation/specs/F06-main-shell-ci.md).
 
@@ -608,7 +610,7 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 - **Dependency:** [5.2](#task-5-2), [5.5](#task-5-5), [5.6](#task-5-6)
 - **Phạm vi gốc:** *(bổ sung sau khi kiểm lại)* Chạy trên máy ảo Android 16: sửa `compileSdk` 34 → 36 (APK không build được sau khi thêm `shared_preferences`); `integration_test/backend_smoke_test.dart` gọi backend thật từ máy ảo (chạy tay); mở app có plan đã lưu → Dashboard kể cả khi backend tắt, plan hỏng → Onboarding
 - **Acceptance criteria hiện hành:** compileSdk≥36; APK debug/release; real backend smoke từ emulator; save/restore khi backend off; corrupt plan → onboarding; integration test an toàn mock.
-- **Evidence:** N04 startup/offline restoration unit/widget pass, compileSdk36/APK debug pass; real backend smoke từ emulator và release/device acceptance còn UNVERIFIED. integration_test/backend_smoke_test.dart chưa có.
+- **Evidence:** 09/12/2026: đã có `integration_test/backend_smoke_test.dart` (đăng ký → tạo plan → đổi món → feedback → lịch sử → quên mật khẩu → xoá tài khoản) và chạy **PASS trên macOS** với backend thật (mock, SQLite tạm). APK debug build PASS (sau khi thêm `google_sign_in`). Còn: chạy cùng test trên Android emulator/máy thật.
 - **Source / tests:** [build.gradle.kts](../frontend_app/android/app/build.gradle.kts); [main.dart](../frontend_app/lib/main.dart).
 
 <a id="task-6-1"></a>
@@ -687,7 +689,7 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 - [ ] **Status: PARTIAL**
 - **Dependency:** [6.1](#task-6-1), [6.2](#task-6-2), [6.3](#task-6-3), [6.4](#task-6-4), [6.5](#task-6-5), [6.6](#task-6-6)
 - **Phạm vi:** Toàn bộ màn hình dùng `PlanProvider`/`AuthProvider`/`GroceryProvider` và model `lib/models/api/`; kiểm thử E2E trên máy ảo Android (`flutter test integration_test`).
-- **Evidence:** Các màn hình sản phẩm đều đã dùng provider thật và models API; `flutter test` + APK debug pass. Còn kịch bản `integration_test` tự động trên Android Emulator.
+- **Evidence:** 09/12/2026: integration test tự động app ↔ backend thật đã có và PASS trên macOS (xem 5.10). Còn: chạy trên Android emulator/máy thật.
 - **Source / tests:** [main.dart](../frontend_app/lib/main.dart); [api_client.dart](../frontend_app/lib/services/api_client.dart).
 
 <a id="task-6-8"></a>
@@ -801,6 +803,36 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 - **Evidence / lý do chưa đạt:** Đã triển khai `HistoryScreen`, `HistoryDetailScreen`, route `/history` và 5 widget tests trong `history_screen_test.dart` PASS.
 - **Source / tests:** [history_screen.dart](../frontend_app/lib/screens/history/history_screen.dart); [routes.dart](../frontend_app/lib/routes.dart); [history_screen_test.dart](../frontend_app/test/screens/history_screen_test.dart).
 
+<a id="task-8-4"></a>
+
+### Task 8.4 — Vá đăng nhập giả trên production
+
+- [x] **Status: DONE**
+- **Dependency:** [3.3](#task-3-3), [3.4](#task-3-4)
+- **Phạm vi:** Bản deploy (Render: `AUTH_MODE` mặc định `mock` + `ALLOW_MOCK_AUTH=true`) cho phép ai gửi `POST /api/v1/auth/google` với `mock:<email>` cũng nhận JWT của tài khoản đó. Bỏ `ALLOW_MOCK_AUTH`; production + mock → `/auth/google` 404, `/health.google_login = "disabled"`; production bắt buộc `JWT_SECRET` ≥ 32 ký tự; CORS production chỉ theo `CORS_ORIGINS`.
+- **Evidence:** `auth-config.spec.ts`, `auth.e2e-spec.ts` (gửi `mock:victim@…` trên production → 404, không có token), `cors-options.spec.ts`, `cors.e2e-spec.ts` PASS; Backend CI success. Cần deploy lại Render (`docs/DEPLOY_CHECKLIST.md` mục 0).
+- **Source / tests:** [auth-config.ts](../backend_api/src/auth/auth-config.ts); [auth.controller.ts](../backend_api/src/auth/auth.controller.ts); [cors-options.ts](../backend_api/src/cors-options.ts).
+
+<a id="task-8-5"></a>
+
+### Task 8.5 — Quên mật khẩu bằng OTP email (BRD FR-6.5)
+
+- [x] **Status: DONE**
+- **Dependency:** [8.1](#task-8-1)
+- **Phạm vi:** `POST /api/v1/auth/password/forgot` / `reset`; bảng `password_reset_codes` (HMAC, 10 phút, 5 lần sai, gửi lại 60 giây, 5 mã/giờ); `MailSender` log/Brevo; app: link "Quên mật khẩu?" → bảng 2 bước.
+- **Evidence:** `password-reset.service.spec.ts` (12 ca), `mail-config.spec.ts`, `mail-sender.spec.ts`, `password-reset.e2e-spec.ts` (7 ca), `forgot_password_test.dart` (5 ca) PASS; integration test macOS gọi `/forgot` thật PASS. Gửi email thật qua Brevo: UNVERIFIED tới khi deploy có khoá (`docs/DEPLOY_CHECKLIST.md` mục 1).
+- **Source / tests:** [password-reset.service.ts](../backend_api/src/auth/password-reset/password-reset.service.ts); [forgot_password_sheet.dart](../frontend_app/lib/widgets/forgot_password_sheet.dart).
+
+<a id="task-8-6"></a>
+
+### Task 8.6 — Google Sign-In thật trên app (BRD FR-6.1, 6.2)
+
+- [x] **Status: DONE**
+- **Dependency:** [3.3](#task-3-3), [8.4](#task-8-4)
+- **Phạm vi:** `google_sign_in` 7.x (Android interactive, web nút Google), `GoogleSignInSection` trong bảng đăng nhập, ẩn khi thiếu `GOOGLE_WEB_CLIENT_ID` hoặc `/health.google_login != "enabled"`; đăng xuất thoát cả phiên Google; `vercel-build.sh` nhận `GOOGLE_WEB_CLIENT_ID`.
+- **Evidence:** `google_sign_in_test.dart` (7 ca), `google_auth_test.dart` (6 ca) PASS; `flutter build web --release` và `flutter build apk --debug` PASS. Đăng nhập Google thật: UNVERIFIED tới khi tạo OAuth client và deploy (`docs/DEPLOY_CHECKLIST.md` mục 2).
+- **Source / tests:** [google_auth.dart](../frontend_app/lib/services/google_auth.dart); [google_sign_in_section.dart](../frontend_app/lib/widgets/google_sign_in_section.dart).
+
 <a id="task-9-1"></a>
 
 ### Task 9.1 — Host và durable storage
@@ -845,10 +877,10 @@ Cân bằng macro cho thực đơn mẫu và kho món đổi được bảo toà
 
 ### Task 9.5 — README/changelog/wiki
 
-- [ ] **Status: PARTIAL**
+- [x] **Status: DONE**
 - **Dependency:** [9.4](#task-9-4)
 - **Phạm vi:** Đồng bộ tài liệu dự án (README, changelog, wiki, BRD).
-- **Evidence:** `docs/PLAN.md` đã được cập nhật khớp thực trạng hoàn thành dự án; có thể bổ sung ảnh chụp màn hình vào README nếu cần giao nộp.
+- **Evidence:** 09/12/2026 (PR #11): `CLAUDE.md` viết lại theo hiện trạng (Groq, email+mật khẩu+Google, OTP, MySQL `synchronize`, Render/Vercel); README changelog BRD v2.7.0; BRD v2.7.0 (FR-6.1/6.2/6.5, mục 6.3, NFR-5); `docs/SETUP_CREDENTIALS.md` mục 2–3; `docs/DEPLOY_CHECKLIST.md` mới; `docs/DEPLOYMENT.md` bỏ `JWT_SECRET` mẫu công khai và `ALLOW_MOCK_AUTH`.
 - **Source / tests:** [README.md](../README.md); [CLAUDE.md](../CLAUDE.md); [flutter-ui.md](knowledge/wiki/flutter-ui.md).
 
 <a id="task-9-6"></a>
@@ -916,18 +948,21 @@ Các hạng mục đã hoàn thành đầy đủ trong dự án:
 - **Phase 5:** [5.1](#task-5-1) Flutter packages; [5.2](#task-5-2) API URL & quyền mạng; [5.3](#task-5-3) Dart API models; [5.4](#task-5-4) ApiClient; [5.5](#task-5-5) Plan/Auth providers & persistence; [5.6](#task-5-6) Startup theo saved plan; [5.7](#task-5-7) CORS.
 - **Phase 6:** [6.1](#task-6-1) Onboarding 3 bước; [6.2](#task-6-2) Profile edit; [6.3](#task-6-3) Loading tạo plan thật; [6.4](#task-6-4) Dashboard/Plan; [6.5](#task-6-5) Grocery checklist; [6.10](#task-6-10) Exercise level; [6.11](#task-6-11) Plan schedule & expiry.
 - **Phase 7:** [7.1](#task-7-1) Meal swap UI; [7.2](#task-7-2) Exercise swap UI; [7.3](#task-7-3) Feedback end-of-day UI & Day 3 lifecycle.
-- **Phase 8:** [8.1](#task-8-1) Đăng ký/Đăng nhập mật khẩu & Skip; [8.2](#task-8-2) JWT, Đổi mật khẩu, 401 nhắc đăng nhập lại & Xóa tài khoản; [8.3](#task-8-3) History UI (`HistoryScreen`, `HistoryDetailScreen`).
+- **Phase 8:** [8.1](#task-8-1) Đăng ký/Đăng nhập mật khẩu & Skip; [8.2](#task-8-2) JWT, Đổi mật khẩu, 401 nhắc đăng nhập lại & Xóa tài khoản; [8.3](#task-8-3) History UI (`HistoryScreen`, `HistoryDetailScreen`); [8.4](#task-8-4) Vá đăng nhập giả production; [8.5](#task-8-5) Quên mật khẩu OTP; [8.6](#task-8-6) Google Sign-In.
+- **CI & tài liệu:** [2.6](#task-2-6), [3.9](#task-3-9), [5.9](#task-5-9) CI xanh; [9.5](#task-9-5) tài liệu.
 
 ## 7. Remaining Work (Ngoài code cốt lõi / Tuỳ chọn triển khai)
 
-- **PARTIAL:** [3.9](#task-3-9) (Smoke local pass, remote CI chưa chạy), [5.10](#task-5-10), [6.6](#task-6-6), [6.7](#task-6-7), [6.8](#task-6-8), [6.9](#task-6-9), [9.4](#task-9-4), [9.5](#task-9-5).
+- **PARTIAL:** [5.10](#task-5-10), [6.6](#task-6-6), [6.7](#task-6-7) (còn chạy integration test trên Android), [6.8](#task-6-8), [6.9](#task-6-9), [9.4](#task-9-4).
 - **NOT STARTED:** [9.6](#task-9-6) (Slides & video demo nếu cần nộp).
-- **UNVERIFIED (deploy public / GitHub Actions remote):** [2.6](#task-2-6), [5.9](#task-5-9), [9.1](#task-9-1), [9.2](#task-9-2), [9.3](#task-9-3).
+- **UNVERIFIED (deploy public):** [9.1](#task-9-1), [9.2](#task-9-2), [9.3](#task-9-3) — việc của người deploy theo `docs/DEPLOY_CHECKLIST.md`.
 
 ## 8. Known Bugs & Technical Notes
 
 - **Lỗi chức năng tồn đọng:** Không còn bug chức năng mở nào trên các luồng cốt lõi của ứng dụng.
-- **Lưu ý đóng gói / deploy:** Nếu xuất bản public, cần cấu hình keystore release riêng thay vì debug signing, thiết lập `applicationId` chính thức và biến môi trường production (`JWT_SECRET`, `GROQ_API_KEY`, `DB_*`, `CORS_ORIGINS`).
+- **Giới hạn đã chấp nhận (PR #11):** đặt lại mật khẩu không thu hồi JWT cũ (JWT chỉ có `sub`); đăng nhập mật khẩu chưa có rate limit chống dò.
+- **macOS:** `test/extract.spec.ts` lỗi 2 ca trên máy Mac (tmpdir là symlink `/var` → `/private/var`, `extract.cjs` cố ý từ chối symlink); CI Ubuntu không bị.
+- **Lưu ý đóng gói / deploy:** Nếu xuất bản public, cần cấu hình keystore release riêng thay vì debug signing, thiết lập `applicationId` chính thức và biến môi trường production (`JWT_SECRET`, `GROQ_API_KEY`, `DB_*`, `CORS_ORIGINS`, `AUTH_MODE`/`GOOGLE_CLIENT_ID`, `MAIL_MODE`/`BREVO_API_KEY`/`MAIL_FROM`) — xem `docs/DEPLOY_CHECKLIST.md`.
 
 ## 9. Dependencies
 
@@ -952,7 +987,7 @@ Chuỗi luồng chính đã khép kín: contract/validation → backend/auth(MyS
 | N06 | PARTIAL | [6.6](#task-6-6), [6.7](#task-6-7), [9.4](#task-9-4): Widget & HTTP tests PASS; còn test thiết bị Android nếu cần nghiệm thu tay |
 | N07 | DONE | [8.1](#task-8-1), [8.2](#task-8-2), [8.3](#task-8-3): Đăng ký/Đăng nhập Email + Mật khẩu, Đổi mật khẩu, Xóa tài khoản trên MySQL & History UI |
 | N08 | DONE | [1.3](#task-1-3), [4.9](#task-4-9), [6.10](#task-6-10): Đồng bộ prompt và kiểm chứng Groq API live (`source: groq`, 10.5s) |
-| N09 | UNVERIFIED | [2.6](#task-2-6), [5.9](#task-5-9), [6.8](#task-6-8), [9.3](#task-9-3): CI GitHub Actions & build release chính thức |
+| N09 | PARTIAL | [2.6](#task-2-6), [5.9](#task-5-9) CI xanh (09/12/2026); [6.8](#task-6-8), [9.3](#task-9-3) build release chính thức còn chờ deploy |
 | N10 | PARTIAL | [9.1](#task-9-1)–[9.6](#task-9-6): Deploy server công khai, ảnh minh họa README, slide & video demo |
 
 <a id="groq-verification"></a>

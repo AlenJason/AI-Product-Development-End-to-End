@@ -1,4 +1,4 @@
-# Hướng dẫn gắn khoá thật (Groq, Google Sign-In, Gemini tương thích)
+# Hướng dẫn gắn khoá thật (Groq, Google Sign-In, email quên mật khẩu, Gemini tương thích)
 
 **Cập nhật 26/10/2026:** AI mặc định chuyển sang Groq. Tạo khóa tại https://console.groq.com/keys, lưu `GROQ_API_KEY` trong backend_api/.env, đặt `PLAN_AI_PROVIDER=groq`, `GROQ_MODEL=openai/gpt-oss-120b`. Không đưa khóa vào Flutter. Restart backend sau khi đổi env. Hướng dẫn thử thật và timeout tại [GROQ_TRIAL.md](../backend_api/GROQ_TRIAL.md). Mục Gemini bên dưới chỉ áp dụng khi chủ đích chọn lại provider Gemini; Google Sign-In không thay đổi.
 
@@ -8,7 +8,8 @@ Provider AI mặc định là **Groq**. Khi chưa cấu hình khóa hoặc khôn
 |---|---|---|
 | Gemini API | Đã có | [Mục 1](#1-gemini-api-key) |
 | Google Sign-In — backend | Đã có | [Mục 2](#2-google-sign-in) |
-| Google Sign-In — Flutter | Chưa làm ([PLAN.md](PLAN.md) bước 8.4) | [Mục 2](#2-google-sign-in) |
+| Google Sign-In — Flutter (Android, web) | Đã có (09/12/2026) | [Mục 2.3b](#23b-cấu-hình-app-flutter) |
+| Email mã quên mật khẩu (Brevo) | Đã có (09/12/2026) | [Mục 3](#3-email-mã-quên-mật-khẩu-brevo) |
 
 ---
 
@@ -123,7 +124,7 @@ Thử trên Swagger (`http://localhost:3000/docs`):
 2. Bấm **Authorize** (góc trên bên phải), dán `access_token`, bấm **Authorize**.
 3. Gọi `POST /api/v1/generate-plan`, rồi `GET /api/v1/plans/history` → thấy plan vừa tạo.
 
-> Ở chế độ giả lập, ai gửi `mock:<email>` cũng đăng nhập được thành email đó và đọc được lịch sử của người đó. Vì vậy backend **từ chối khởi động** khi `NODE_ENV=production` mà vẫn để `AUTH_MODE=mock`. Chỉ đặt `ALLOW_MOCK_AUTH=true` khi cố ý deploy một bản demo không có dữ liệu thật.
+> Ở chế độ giả lập, ai gửi `mock:<email>` cũng đăng nhập được thành email đó (kể cả tài khoản đăng ký bằng mật khẩu) và đọc được lịch sử của người đó. Vì vậy khi `NODE_ENV=production` mà vẫn để `AUTH_MODE=mock`, backend vẫn khởi động nhưng **tắt hẳn** `POST /api/v1/auth/google` (trả 404, `/health` báo `"google_login":"disabled"`) — chỉ còn đăng nhập email + mật khẩu. Biến `ALLOW_MOCK_AUTH` đã bị bỏ (09/12/2026): bản deploy cũ đặt biến này nên ai cũng chiếm được tài khoản người khác.
 
 ### 2.2. Tạo OAuth Client ID
 
@@ -135,7 +136,7 @@ Thử trên Swagger (`http://localhost:3000/docs`):
 
 Client ID không phải bí mật (nó nằm sẵn trong app). **Client secret** thì là bí mật — backend không cần nó, đừng copy vào `.env` hay vào app.
 
-Cấu hình phía Flutter (Client ID cho Android/iOS, SHA-1, thẻ meta cho bản web) làm ở [PLAN.md](PLAN.md) bước 8.4. Trên Android/iOS, app thường xin ID Token cho Web Client ID (tham số `serverClientId`), nên backend chỉ cần Web Client ID.
+Cho bản web đã deploy, thêm vào **Authorized JavaScript origins** địa chỉ Vercel của app (ví dụ `https://ai-product-development-end-to-end-f.vercel.app`). Cho Android, tạo thêm một client loại **Android** (mục 2.3b). App xin ID Token cho **Web Client ID** (`serverClientId` trên Android), nên backend chỉ cần Web Client ID.
 
 ### 2.3. Điền vào backend
 
@@ -163,18 +164,29 @@ node -e "console.log(require('node:crypto').randomBytes(48).toString('base64'))"
 
 Khởi động lại backend. Thiếu `GOOGLE_CLIENT_ID`, hoặc `JWT_SECRET` ngắn hơn 32 ký tự → backend dừng ngay lúc khởi động và in lý do.
 
+### 2.3b. Cấu hình app Flutter
+
+App đọc Web Client ID lúc build: `--dart-define=GOOGLE_WEB_CLIENT_ID=<Web Client ID>`. Không có biến này → nút Google ẩn, app vẫn dùng email + mật khẩu.
+
+- **Web:** `flutter run -d chrome --web-port 5000 --dart-define=GOOGLE_WEB_CLIENT_ID=...`. Trên Vercel, đặt biến môi trường `GOOGLE_WEB_CLIENT_ID` của project — `vercel-build.sh` tự truyền vào lệnh build.
+- **Android:** trên Google Cloud tạo client loại **Android**: package name `com.example.my_ai_app` (xem `applicationId` trong `android/app/build.gradle.kts`) + SHA-1 của keystore ký app (`cd android && ./gradlew signingReport`; bản debug và release có SHA-1 khác nhau — thêm cả hai). Client Android không cần điền vào đâu cả; build APK với `--dart-define=GOOGLE_WEB_CLIENT_ID=<Web Client ID>`.
+- Nút chỉ hiện khi máy chủ báo `"google_login":"enabled"` trong `/health` (tức `AUTH_MODE=google`).
+
 ### 2.4. Kiểm tra
 
 1. `http://localhost:3000/health` phải có `"auth_mode":"google"`.
 2. Gửi `POST /api/v1/auth/google` với `{"id_token": "abc"}` → 401, và terminal backend có dòng `Từ chối Google ID Token: Wrong number of segments in token`. Nghĩa là backend đang xác minh bằng Google và không còn nhận `mock:`.
-3. Kiểm tra trọn vẹn (đăng nhập bằng tài khoản Google thật) cần nút đăng nhập trong app Flutter — [PLAN.md](PLAN.md) giai đoạn 8.
+3. Mở app (build có `GOOGLE_WEB_CLIENT_ID`) → **Đăng nhập** → **Đăng nhập với Google** → chọn tài khoản → vào được app. Nếu email này đã đăng ký bằng mật khẩu, đó là cùng một tài khoản.
 
 ### 2.5. Lỗi thường gặp
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | Backend dừng lúc khởi động: `AUTH_MODE=google cần GOOGLE_CLIENT_ID` hoặc `cần JWT_SECRET dài ít nhất 32 ký tự` | Thiếu hoặc sai biến trong `.env` | Điền theo mục 2.3 |
-| Backend dừng: `Không khởi động với AUTH_MODE=mock khi NODE_ENV=production` | Deploy mà vẫn để đăng nhập giả lập | Đặt `AUTH_MODE=google` (hoặc `ALLOW_MOCK_AUTH=true` nếu cố ý demo giả lập) |
+| Backend dừng: `NODE_ENV=production cần JWT_SECRET dài ít nhất 32 ký tự` | Deploy thiếu `JWT_SECRET` | Đặt `JWT_SECRET` (Render: `generateValue: true` đã có trong `render.yaml`) |
+| App không hiện nút Google | Build thiếu `GOOGLE_WEB_CLIENT_ID`, hoặc `/health` báo `google_login` khác `enabled` | Xem mục 2.3 và 2.3b |
+| Web: Google báo `origin_mismatch` | Địa chỉ web chưa có trong Authorized JavaScript origins | Thêm đúng địa chỉ (cả `https://`) |
+| Android: `Đăng nhập Google chưa được cấu hình đúng` | Chưa có client Android với đúng package + SHA-1 | Mục 2.3b |
 | Đăng nhập trả 401, log: `Wrong recipient, payload audience != requiredAudience` | ID Token được cấp cho một Client ID khác với `GOOGLE_CLIENT_ID` | Thêm Client ID đó vào `GOOGLE_CLIENT_ID`, hoặc sửa `serverClientId` phía Flutter |
 | 401, log: `Token used too late` | ID Token Google đã hết hạn (khoảng 1 giờ), hoặc đồng hồ máy chạy backend bị lệch | App lấy token mới rồi gửi ngay; kiểm tra giờ hệ thống |
 | 401 `Tài khoản Google chưa xác minh email` | Tài khoản Google chưa xác minh email | Dùng tài khoản khác |
@@ -183,10 +195,52 @@ Khởi động lại backend. Thiếu `GOOGLE_CLIENT_ID`, hoặc `JWT_SECRET` ng
 
 ### 2.6. Quay lại chế độ giả lập
 
-Đặt `AUTH_MODE=mock` (hoặc xoá dòng đó), khởi động lại backend. Tài khoản đã tạo bằng Google thật vẫn nằm trong DB, nhưng không đăng nhập được bằng `mock:<email>` vì định danh khác nhau.
+Đặt `AUTH_MODE=mock` (hoặc xoá dòng đó), khởi động lại backend. Khi phát triển, `mock:<email>` đăng nhập được vào đúng tài khoản có email đó; trên production thì đường này bị tắt (mục 2.1).
 
 ### 2.7. Bảo mật
 
 - `JWT_SECRET` bảo vệ giống khoá Gemini (mục 1.8): chỉ nằm trong `.env`, không commit; khi deploy thì khai báo trên trang cấu hình của host.
 - Không commit file DB (`*.sqlite`) — nó chứa email và tên người dùng thật.
 - JWT chỉ chứa id người dùng. Log của backend không ghi token hay email khi từ chối đăng nhập.
+
+---
+
+## 3. Email mã quên mật khẩu (Brevo)
+
+Chức năng "Quên mật khẩu?" gửi mã 6 số qua email (hết hạn 10 phút, sai 5 lần thì huỷ, gửi lại sau 60 giây, tối đa 5 mã/giờ).
+
+| `MAIL_MODE` | Hành vi |
+|---|---|
+| `log` (mặc định) | Khi phát triển: in `[DEV] Mã đặt lại mật khẩu cho <email>: <mã>` ra terminal backend. Trên production không bao giờ in mã → chức năng tắt, `/forgot` trả 503 và `/health` báo `"password_reset":"disabled"` (app ẩn link). |
+| `brevo` | Gửi thật qua Brevo Transactional Email API (HTTP, không dùng cổng SMTP — Render free chặn được thì vẫn chạy). Gói miễn phí 300 email/ngày. |
+
+### 3.1. Tạo khoá Brevo
+
+1. Đăng ký tại [brevo.com](https://www.brevo.com/) (miễn phí).
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: nhập email người gửi (ví dụ Gmail của nhóm) và bấm link xác minh Brevo gửi tới email đó.
+3. **SMTP & API → API Keys → Generate a new API key** → copy (dạng `xkeysib-...`). Đây là **bí mật**.
+
+### 3.2. Điền vào backend
+
+```
+MAIL_MODE=brevo
+BREVO_API_KEY=xkeysib-...
+MAIL_FROM=<email người gửi đã xác minh ở bước 2>
+```
+
+Thiếu `BREVO_API_KEY` hoặc `MAIL_FROM` khi `MAIL_MODE=brevo` → backend dừng lúc khởi động và nói thiếu biến nào. Trên Render: khai báo ba biến này ở **Environment** (đừng ghi khoá vào `render.yaml`).
+
+### 3.3. Kiểm tra
+
+1. `/health` có `"password_reset":"enabled"`.
+2. Trong app: **Đăng nhập → Quên mật khẩu?** → nhập email đã đăng ký → nhận email "SmartFit AI — Mã đặt lại mật khẩu" (xem cả thư mục Spam lần đầu) → nhập mã + mật khẩu mới → vào được app.
+3. Nhập email chưa đăng ký → app vẫn báo "đã gửi" (cố ý: không lộ email nào có tài khoản) nhưng không có email nào được gửi.
+
+### 3.4. Lỗi thường gặp
+
+| Hiện tượng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| `/forgot` trả 503, log `Gửi email đặt lại mật khẩu thất bại` | Khoá Brevo sai/bị khoá, hoặc `MAIL_FROM` chưa xác minh | Kiểm tra mục 3.1; xem **Transactional → Logs** trên Brevo |
+| Không nhận được email | Rơi vào Spam, hoặc đang trong 60 giây chờ / đã đủ 5 mã trong giờ | Xem Spam; chờ rồi bấm "Gửi lại mã" |
+
+Giới hạn đã chấp nhận: đặt lại mật khẩu không đăng xuất các phiên cũ (JWT cũ vẫn dùng được tới khi hết hạn 7 ngày); đăng nhập mật khẩu chưa có giới hạn số lần thử.
