@@ -21,6 +21,7 @@ describe('database migrations', () => {
   it('dựng lại plan_records (created_at mili-giây) không làm mất món ăn/bài tập của plan cũ', async () => {
     await dataSource.undoLastMigration();
     await dataSource.undoLastMigration();
+    await dataSource.undoLastMigration();
     await dataSource.query("INSERT INTO users (id, email, name, created_at) VALUES ('u1', 'a@b.vn', 'A', '2026-12-01 00:00:00')");
     await dataSource.query(
       "INSERT INTO plan_records (id, target_calories, plan_json, created_at, user_id) VALUES ('p1', 1800, '{}', '2026-12-01T00:00:00.123Z', 'u1')",
@@ -44,6 +45,8 @@ describe('database migrations', () => {
   });
 
   it('reverts cleanly', async () => {
+    await dataSource.undoLastMigration();
+    expect(await dataSource.query("SELECT name FROM sqlite_master WHERE name = 'auth_rate_limits'")).toEqual([]);
     await dataSource.undoLastMigration();
     const columns = (await dataSource.query("PRAGMA table_info('users')")) as { name: string }[];
     expect(columns.map((c) => c.name)).not.toContain('token_version');

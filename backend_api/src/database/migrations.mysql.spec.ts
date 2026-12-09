@@ -27,6 +27,8 @@ describe.skipIf(!process.env.TEST_MYSQL_URL)('Migration MySQL (production TiDB)'
   it('DB cũ do synchronize tạo (có dữ liệu, chưa có bảng migrations): không lỗi, giữ nguyên dữ liệu', async () => {
     await ds.runMigrations();
     // Mô phỏng TiDB hiện tại: đúng schema baseline, có user thật, chưa từng chạy migration.
+    // Bỏ mọi thứ thêm sau main@416f061 (mỗi migration mới thêm một dòng ở đây).
+    await ds.query('DROP TABLE `auth_rate_limits`');
     await ds.query('DROP TABLE `password_reset_codes`');
     await ds.query('ALTER TABLE `users` DROP COLUMN `password_reset_requested_at`');
     await ds.query('ALTER TABLE `users` DROP COLUMN `token_version`');

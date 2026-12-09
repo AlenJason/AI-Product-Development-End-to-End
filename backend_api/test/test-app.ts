@@ -38,6 +38,8 @@ export async function createTestApp(
     JWT_EXPIRES_IN: '',
     NODE_ENV: 'test',
     MAIL_MODE: 'log',
+    RATE_LIMIT_AUTH: 'off',
+    TRUST_PROXY_HOPS: '',
     BREVO_API_KEY: '',
     MAIL_FROM: '',
     GEMINI_API_KEY: '',

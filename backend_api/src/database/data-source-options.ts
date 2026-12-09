@@ -4,6 +4,7 @@ import { PlanRecord } from './entities/plan-record.entity.js';
 import { User } from './entities/user.entity.js';
 import { FeedbackReceipt } from './entities/feedback-receipt.entity.js';
 import { PasswordResetCode } from './entities/password-reset-code.entity.js';
+import { AuthRateLimit } from './entities/auth-rate-limit.entity.js';
 import { PlanMealItem } from './entities/plan-meal-item.entity.js';
 import { PlanWorkoutItem } from './entities/plan-workout-item.entity.js';
 import { InitialSchema1790208000000 } from './migrations/1790208000000-initial-schema.js';
@@ -15,13 +16,15 @@ import { PasswordResetCodes1796000000000 } from './migrations/1796000000000-pass
 import { PasswordResetCooldown1796100000000 } from './migrations/1796100000000-password-reset-cooldown.js';
 import { PlanCreatedAtMs1796150000000 } from './migrations/1796150000000-plan-created-at-ms.js';
 import { TokenVersion1796300000000 } from './migrations/1796300000000-token-version.js';
+import { AuthRateLimits1796400000000 } from './migrations/1796400000000-auth-rate-limits.js';
 import { MysqlBaseline1796200000000 } from './migrations/mysql/1796200000000-mysql-baseline.js';
 import { MysqlPasswordReset1796200000001 } from './migrations/mysql/1796200000001-mysql-password-reset.js';
 import { MysqlPlanCreatedAtMs1796200000002 } from './migrations/mysql/1796200000002-mysql-plan-created-at-ms.js';
 import { MysqlTokenVersion1796300000000 } from './migrations/mysql/1796300000000-mysql-token-version.js';
+import { MysqlAuthRateLimits1796400000000 } from './migrations/mysql/1796400000000-mysql-auth-rate-limits.js';
 
 export const DEFAULT_DATABASE_PATH = 'database.sqlite';
-const ENTITIES = [User, PlanRecord, FeedbackReceipt, PlanMealItem, PlanWorkoutItem, PasswordResetCode];
+const ENTITIES = [User, PlanRecord, FeedbackReceipt, PlanMealItem, PlanWorkoutItem, PasswordResetCode, AuthRateLimit];
 
 // Bộ migration riêng cho MySQL/TiDB (cú pháp khác SQLite). Đổi entity = thêm migration cho CẢ HAI bộ.
 export const MYSQL_MIGRATIONS = [
@@ -29,6 +32,7 @@ export const MYSQL_MIGRATIONS = [
   MysqlPasswordReset1796200000001,
   MysqlPlanCreatedAtMs1796200000002,
   MysqlTokenVersion1796300000000,
+  MysqlAuthRateLimits1796400000000,
 ];
 
 export interface MysqlConnection {
@@ -72,6 +76,7 @@ export function dataSourceOptions(database: string): DataSourceOptions {
       PasswordResetCooldown1796100000000,
       PlanCreatedAtMs1796150000000,
       TokenVersion1796300000000,
+      AuthRateLimits1796400000000,
     ],
     migrationsRun: true,
     synchronize: false,

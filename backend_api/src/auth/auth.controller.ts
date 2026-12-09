@@ -1,4 +1,21 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, NotFoundException, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  NotFoundException,
+  Post,
+  Put,
+  Req,
+  UnauthorizedException,
+  UseFilters,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
 import {
   ApiBearerAuth,
   ApiNoContentResponse,
@@ -6,6 +23,7 @@ import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
   ApiServiceUnavailableResponse,
+  ApiTooManyRequestsResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -18,6 +36,8 @@ import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { ForgotPasswordDto, ForgotPasswordResponseDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { PasswordResetService, RESEND_AFTER_SECONDS } from './password-reset/password-reset.service.js';
+import { AuthThrottle, TooManyAttemptsFilter } from './rate-limit/auth-throttle.js';
+import { normalizeIp } from './rate-limit/client-ip.js';
 import { GoogleLoginDto } from './dto/google-login.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -25,11 +45,13 @@ import { CurrentUser, JwtAuthGuard } from './jwt-auth.guard.js';
 
 @ApiTags('auth')
 @Controller('api/v1')
+@UseFilters(TooManyAttemptsFilter)
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
     private readonly passwordReset: PasswordResetService,
+    private readonly throttle: AuthThrottle,
   ) {}
 
   @Post('auth/password/forgot')
@@ -37,7 +59,9 @@ export class AuthController {
   @ApiOperation({ summary: 'Gửi mã OTP 6 số đặt lại mật khẩu qua email (không lộ email có tồn tại hay không)' })
   @ApiOkResponse({ type: ForgotPasswordResponseDto })
   @ApiServiceUnavailableResponse({ description: 'Máy chủ chưa cấu hình gửi email (MAIL_MODE)' })
-  async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<ForgotPasswordResponseDto> {
+  @ApiTooManyRequestsResponse({ description: 'Quá 10 lần/giờ từ cùng một IP' })
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request): Promise<ForgotPasswordResponseDto> {
+    await this.throttle.beforeForgot(normalizeIp(req.ip));
     await this.passwordReset.requestCode(dto.email);
     return { message: 'Nếu email đã đăng ký, mã xác nhận đã được gửi.', resend_after_seconds: RESEND_AFTER_SECONDS };
   }
@@ -47,9 +71,17 @@ export class AuthController {
   @ApiOperation({ summary: 'Đặt mật khẩu mới bằng mã OTP; thành công thì đăng nhập luôn' })
   @ApiOkResponse({ type: AuthResponseDto })
   @ApiBadRequestResponse({ description: 'Mã sai, hết hạn hoặc đã hết lượt thử' })
-  async resetPassword(@Body() dto: ResetPasswordDto): Promise<AuthResponseDto> {
-    const user = await this.passwordReset.resetPassword(dto.email, dto.code, dto.new_password);
-    return this.auth.issueToken(user);
+  @ApiTooManyRequestsResponse({ description: 'Quá 20 lần nhập sai/giờ từ cùng một IP' })
+  async resetPassword(@Body() dto: ResetPasswordDto, @Req() req: Request): Promise<AuthResponseDto> {
+    const ip = normalizeIp(req.ip);
+    await this.throttle.beforeReset(ip);
+    try {
+      const user = await this.passwordReset.resetPassword(dto.email, dto.code, dto.new_password);
+      return await this.auth.issueToken(user);
+    } catch (error) {
+      if (error instanceof BadRequestException) await this.throttle.failedReset(ip);
+      throw error;
+    }
   }
 
   @Post('auth/register')
@@ -65,8 +97,18 @@ export class AuthController {
   @ApiOperation({ summary: 'Đăng nhập bằng email và mật khẩu' })
   @ApiOkResponse({ type: AuthResponseDto })
   @ApiUnauthorizedResponse({ description: 'Email hoặc mật khẩu không đúng' })
-  loginWithPassword(@Body() dto: LoginDto): Promise<AuthResponseDto> {
-    return this.auth.login(dto);
+  @ApiTooManyRequestsResponse({ description: 'Sai quá 5 lần/15 phút (email + IP) hoặc 30 lần/15 phút (IP)' })
+  async loginWithPassword(@Body() dto: LoginDto, @Req() req: Request): Promise<AuthResponseDto> {
+    const ip = normalizeIp(req.ip);
+    await this.throttle.beforeLogin(dto.email, ip);
+    try {
+      const result = await this.auth.login(dto);
+      await this.throttle.succeededLogin(dto.email, ip);
+      return result;
+    } catch (error) {
+      if (error instanceof UnauthorizedException) await this.throttle.failedLogin(dto.email, ip);
+      throw error;
+    }
   }
 
   @Post('auth/change-password')

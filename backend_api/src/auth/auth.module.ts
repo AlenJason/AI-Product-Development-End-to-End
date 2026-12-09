@@ -11,6 +11,9 @@ import { GoogleIdTokenVerifier, IdTokenVerifier, MockIdTokenVerifier } from './i
 import { MAIL_CONFIG, type MailConfig, resolveMailConfig } from './password-reset/mail-config.js';
 import { BrevoMailSender, LogMailSender, MailSender } from './password-reset/mail-sender.js';
 import { CLOCK, OTP_GENERATOR, PasswordResetService, randomOtp } from './password-reset/password-reset.service.js';
+import { AuthThrottle } from './rate-limit/auth-throttle.js';
+import { RATE_LIMIT_CONFIG, type RateLimitConfig, resolveRateLimitConfig } from './rate-limit/rate-limit-config.js';
+import { RateLimitService } from './rate-limit/rate-limit.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User, PasswordResetCode])],
@@ -57,8 +60,15 @@ import { CLOCK, OTP_GENERATOR, PasswordResetService, randomOtp } from './passwor
     },
     { provide: CLOCK, useValue: () => new Date() },
     { provide: OTP_GENERATOR, useValue: randomOtp },
+    {
+      provide: RATE_LIMIT_CONFIG,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): RateLimitConfig => resolveRateLimitConfig((key) => config.get<string>(key)),
+    },
     AuthService,
     PasswordResetService,
+    RateLimitService,
+    AuthThrottle,
   ],
   exports: [AUTH_CONFIG, MAIL_CONFIG, AuthService],
 })
