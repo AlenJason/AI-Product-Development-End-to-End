@@ -34,6 +34,55 @@ Roadmap chính thức duy nhất: [docs/PLAN.md](docs/PLAN.md). Trạng thái ta
 | Backend | NestJS (TypeScript, Node.js ESM, TypeORM + MySQL) |
 | AI Engine | Groq API (`openai/gpt-oss-120b`) / Gemini API kèm Fallback Engine |
 
+## 📱 Giao diện ứng dụng (App Screenshots)
+
+Ảnh chụp thực tế từ bản triển khai web (`https://ai-product-development-end-to-end-f.vercel.app/`):
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <strong>1. Màn hình Chào mừng</strong><br />
+      <img src="docs/screenshots/01_welcome.png" alt="Welcome" width="220" />
+    </td>
+    <td align="center" width="33%">
+      <strong>2. Đăng nhập (Email &amp; Google)</strong><br />
+      <img src="docs/screenshots/02_login.png" alt="Login" width="220" />
+    </td>
+    <td align="center" width="33%">
+      <strong>3. Onboarding (Chỉ số cơ thể)</strong><br />
+      <img src="docs/screenshots/03_onboarding.png" alt="Onboarding" width="220" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <strong>4. Trang chủ Hôm nay</strong><br />
+      <img src="docs/screenshots/04_home_today.png" alt="Home Today" width="220" />
+    </td>
+    <td align="center">
+      <strong>5. Kế hoạch 3 ngày</strong><br />
+      <img src="docs/screenshots/05_plan_3days.png" alt="3-Day Plan" width="220" />
+    </td>
+    <td align="center">
+      <strong>6. Chi tiết món ăn &amp; Công thức</strong><br />
+      <img src="docs/screenshots/06_meal_detail.png" alt="Meal Detail" width="220" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <strong>7. Danh sách đi chợ &amp; Chi phí</strong><br />
+      <img src="docs/screenshots/07_grocery.png" alt="Grocery Checklist" width="220" />
+    </td>
+    <td align="center">
+      <strong>8. Phản hồi cuối ngày</strong><br />
+      <img src="docs/screenshots/08_feedback.png" alt="End-of-day Feedback" width="220" />
+    </td>
+    <td align="center">
+      <strong>9. Hồ sơ &amp; Lịch sử</strong><br />
+      <img src="docs/screenshots/09_profile.png" alt="Profile &amp; Settings" width="220" />
+    </td>
+  </tr>
+</table>
+
 ## 📚 Hệ thống Tài liệu Dự án (Documentation Index)
 
 Dự án trang bị đầy đủ 7 danh mục tài liệu tiêu chuẩn kỹ nghệ phần mềm:
